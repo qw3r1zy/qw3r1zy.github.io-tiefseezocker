@@ -69,9 +69,12 @@ const rock=new THREE.Mesh(new THREE.ConeGeometry(IR-2,5,16),new THREE.MeshBasicM
 const rg=new THREE.Mesh(new THREE.RingGeometry(2.2,3,32),bM(0xffe066,.9));rg.rotation.x=-Math.PI/2;rg.position.set(IXc,.06,IZc);sc.add(rg);
 const bm=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,IY,20,1,true),bM(0xffe066,.12));bm.position.set(IXc,IY/2,IZc);sc.add(bm);
 const loot=[];[0,0,0,0,1,2].forEach((k,i)=>{const m=new THREE.Mesh(k==1?new THREE.OctahedronGeometry(.45):k==2?new THREE.BoxGeometry(.7,.7,.7):new THREE.CylinderGeometry(.5,.5,.12,16),bM(k==0?0xffd23d:k==1?0x4da6ff:0x5fd35f));const a=i*1.05;m.position.set(IXc+Math.cos(a)*4.5,IY+1.1,IZc+Math.sin(a)*4.5);m.userData={k,t:0};sc.add(m);loot.push(m)});
-function spawnFruit(){if(fr)return;fr=new THREE.Group;fr.add(new THREE.Mesh(new THREE.SphereGeometry(.8,16,16),bM(0xffe066,.55)),Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,16,8),bM(0xffffaa,.35)),{position:new THREE.Vector3(0,8,0)}));fr.position.set((Math.random()-.5)*8,.6,(Math.random()-.5)*8);sc.add(fr);const f=fr;if(THREE.GLTFLoader)new THREE.GLTFLoader().load("gum_gum_frucht.glb",g=>{const w=fit(g.scene,.9,1);f.add(w)},0,()=>{});toast("\u{1F348} Eine leuchtende Frucht ist im Becken aufgetaucht!")}
-window.tzFruit=spawnFruit;
-setInterval(()=>{Z0()&&!fr&&!NS()&&Math.random()<LUCK()/10&&spawnFruit()},60000);
+function spawnFruit(adm){if(!Z0()&&adm)return toast("Geh in die Hauptwelt (Becken), dann nochmal dr\u00FCcken");if(fr){sc.remove(fr);fr=null}
+const g=new THREE.Group,ball=new THREE.Mesh(new THREE.SphereGeometry(.8,16,16),bM(0xffe066,.55)),beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,16,8),bM(0xffffaa,.35));beam.position.set(0,8,0);g.add(ball);g.add(beam);
+if(adm)g.position.set(p.x+2.5,.6,p.z+2.5);else g.position.set((Math.random()-.5)*8,.6,(Math.random()-.5)*8);
+sc.add(g);fr=g;if(THREE.GLTFLoader)new THREE.GLTFLoader().load("gum_gum_frucht.glb",o=>{const z=new THREE.Box3().setFromObject(o.scene).getSize(new THREE.Vector3());if(z.x>0&&z.y>0)g.add(fit(o.scene,.9,1))},0,()=>{});toast("\u{1F348} Eine leuchtende Frucht ist aufgetaucht!")}
+window.tzFruit=()=>spawnFruit(true);
+setInterval(()=>{Z0()&&!fr&&!NS()&&Math.random()<LUCK()/10&&spawnFruit(false)},60000);
 (function lp(){requestAnimationFrame(lp);if(!Z0())return;const T=performance.now()/1e3;
 if(fr){fr.rotation.y=T*2;fr.position.y=.6+Math.sin(T*3)*.15;if(Math.hypot(p.x-fr.position.x,p.z-fr.position.z)<1.8&&p.y>-3){sc.remove(fr);fr=null;S.noSwim=Date.now()+6e5;S.own.gum=1;save();keyPop("\u{1F348} Gum-Gum-Frucht!<br><small>10 Min kein Schwimmen \u2013 nutze \u26A1 Aufladen &amp; springe auf die Insel</small>")}}
 loot.forEach(m=>{m.rotation.y=T*2;if(!m.visible){T>m.userData.t&&(m.visible=true);return}if(m.position.distanceTo(pg.position)<1.7){m.visible=false;m.userData.t=T+45;const k=m.userData.k,W=(S.w|0)+1;if(k==0){S.chips+=300*W;toast("+"+fmt(300*W)+" Chips")}else if(k==1){S.sc=(S.sc||0)+2;toast("+2 \u{1F7E1} Shop-M\u00FCnzen")}else{S.money+=5e3*W;toast("+$"+fmt(5e3*W))}save()}})})();
