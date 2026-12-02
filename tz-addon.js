@@ -18,7 +18,7 @@ addEventListener("mousemove",e=>{document.pointerLockElement==cv&&(yaw-=e.moveme
 const NG=!THREE.GLTFLoader;NG&&console.warn("GLTFLoader fehlt");
 const GL=NG?{load(){}}:new THREE.GLTFLoader(),G={body:null,hat:{}},HF={1:"kopfbedeckung_muetze",2:"kopfbedeckung_krone",3:"kopfbedeckung_taucherhelm"};let cur=null;
 function fit(o,size,byWidth){const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),w=new THREE.Group();o.position.set(-c.x,-b.min.y,-c.z);w.add(o);w.scale.setScalar(size/Math.max(byWidth?Math.max(s.x,s.z):s.y,.001));return w}
-function upd(){const std=!(S.cs.sk|0);[pgB,pgH,pgT].forEach(m=>m.scale.setScalar(G.body&&std?.001:1));if(G.body)G.body.visible=std;cur&&(pg.remove(cur),cur=null);const h=G.hat[S.cs.hat|0];if(h){cur=h.clone();pg.add(cur)}hatM&&(hatM.visible=!cur)}
+function upd(){const std=!(S.cs.sk|0);[pgB,pgH,pgT].forEach(m=>m.scale.setScalar(G.body&&std?.001:1));if(G.body)G.body.visible=std;cur&&(pg.remove(cur),cur=null);const h=G.hat[S.cs.hat|0];if(h&&!(S.eq&&S.eq.hat)){cur=h.clone();pg.add(cur)}hatM&&(hatM.visible=!cur&&!(S.eq&&S.eq.hat))}
 const _ca=cApply;cApply=function(){_ca();upd()};
 GL.load("taucher_skin_standard.glb",g=>{const w=fit(g.scene,1.5);w.position.y=-.5;G.body=w;pg.add(w);upd()},0,e=>console.warn("Skin-GLB fehlt",e));
 Object.keys(HF).forEach(k=>GL.load(HF[k]+".glb",g=>{const w=fit(g.scene,.75,1);w.position.y=.95;G.hat[k]=w;upd()},0,e=>console.warn(HF[k],e)));
@@ -42,8 +42,14 @@ const _r2=render;render=function(){_r2();const b=$("mb");
 if(view=="tzs")b.innerHTML='<h3>\u{1F6CD} Shop</h3><p>\u{1F7E1} Shop-M\xFCnzen: <b>'+S.sc+'</b></p><small>M\xFCnzen: Level-Aufstieg, Kills, Index</small>'+Object.keys(SH).map(k=>'<div class="r"><span>'+SH[k][0]+'</span>'+(S.own[k]?'<button onclick="tzEq(\''+k+'\','+(S.eq[SH[k][2]]==k?0:1)+');render()">'+(S.eq[SH[k][2]]==k?"Ablegen":"Anlegen")+'</button>':'<button '+(S.sc<SH[k][1]?"disabled":"")+' onclick="tzBuy(\''+k+'\')">'+SH[k][1]+' \u{1F7E1}</button>')+'</div>').join("");
 if(view=="tzi"){let h='<h3>\u{1F4D6} Index</h3><p>\u{1F7E1} <b>'+S.sc+'</b></p>',c="";IX.forEach(e=>{if(e[0]!=c)h+='<h4>'+(c=e[0])+'</h4>';const f=e[3]();h+='<div class="r"><span>'+(f?e[2]:"\u2753 ???")+'</span>'+(S.ix[e[1]]?"\u2705":'<button '+(f?"":"disabled")+' onclick="tzClaim(\''+e[1]+'\')">+'+e[4]+' \u{1F7E1}</button>')+'</div>'});b.innerHTML=h}};
 const _cu=cuR;cuR=function(){_cu();const o=Object.keys(S.own);o.length&&$("mb").insertAdjacentHTML("beforeend",'<h4>\u{1F6CD} Shop-Items</h4>'+o.map(k=>'<div class="r"><span>'+SH[k][0]+'</span><button onclick="tzEq(\''+k+'\','+(S.eq[SH[k][2]]==k?0:1)+')">'+(S.eq[SH[k][2]]==k?"Ablegen":"Anlegen")+'</button></div>').join(""))};
-const SL={};let tzM={hat:null,back:null};
-function back(){if(!THREE.GLTFLoader)return;["hat","back"].forEach(s=>{const k=S.eq[s];if(tzM[s]&&tzM[s].k!=k){pg.remove(tzM[s].o);tzM[s]=null}if(k&&!tzM[s]){const d=SH[k];tzM[s]={k,o:new THREE.Group};pg.add(tzM[s].o);const m=tzM[s];new THREE.GLTFLoader().load(d[3],g=>{const w=fit(g.scene,d[4],1);s=="hat"?w.position.y=.95:(w.position.set(0,.3,-.45),w.rotation.y=Math.PI);m.o.add(w)},0,e=>console.warn(d[3],e))}})}
+let tzM={hat:null,back:null};
+const pm=c=>new THREE.MeshBasicMaterial({color:c});
+function prim(k){const g=new THREE.Group,A=(a,m,y)=>{const o=new THREE.Mesh(a,pm(m));o.position.y=y||0;g.add(o)};
+if(k=="hut"){A(new THREE.CylinderGeometry(.58,.58,.04,24),0xe8c04a,0);A(new THREE.CylinderGeometry(.27,.3,.26,20),0xe8c04a,.15);A(new THREE.CylinderGeometry(.305,.305,.07,20),0xcc2222,.07);g.position.y=.98}
+else{A(new THREE.SphereGeometry(.24,14,14),k=="feu"?0xff6a00:0xff4fa3,0);A(new THREE.CylinderGeometry(.03,.03,.15,6),0x3a8f3a,.26);g.position.set(0,.3,-.45)}return g}
+function back(){["hat","back"].forEach(s=>{const k=S.eq[s];if(tzM[s]&&tzM[s].k!=k){pg.remove(tzM[s].o);tzM[s]=null}
+if(k&&!tzM[s]){const d=SH[k],m=tzM[s]={k,o:new THREE.Group};m.o.add(prim(k));pg.add(m.o);
+NG||new THREE.GLTFLoader().load(d[3],g=>{const z=new THREE.Box3().setFromObject(g.scene).getSize(new THREE.Vector3());if(!(z.x>0&&z.y>0))return;const w=fit(g.scene,d[4],1);s=="hat"?w.position.y=.95:(w.position.set(0,.3,-.45),w.rotation.y=Math.PI);if(tzM[s]==m){m.o.children.slice().forEach(c=>m.o.remove(c));m.o.add(w)}},0,e=>console.warn(d[3],e))}});upd()}
 back();
 
 /* ===== Feste Arena-Bl\u00F6cke ===== */
@@ -72,4 +78,34 @@ loot.forEach(m=>{m.rotation.y=T*2;if(!m.visible){T>m.userData.t&&(m.visible=true
 bar.insertAdjacentHTML("beforeend",'<button id="tzj" class="b" style="display:none" onclick="tzJump()">\u26A1 Aufladen</button>');
 window.tzJump=()=>{if(fl.air||fl.ch||!NS())return;fl.ch=1;let n=0;const iv=setInterval(()=>{n++;$("tzj").textContent="\u26A1 "+"\u25A0".repeat(n)+"\u25A1".repeat(6-n);if(n>=6){clearInterval(iv);fl.ch=0;p.vy=Math.sqrt(2*22*(IY+4));fl.air=1;fl.on=0;toast("\u{1F680} Sprung!")}},250)};
 setInterval(()=>{const b=$("tzj"),on=NS()&&Z0();b.style.display=on?"":"none";if(on&&!fl.ch){const r=Math.ceil(((S.noSwim||0)-Date.now())/1e3);b.textContent="\u26A1 Aufladen \u00B7 "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")}},500);
+
+/* ===== Admin: Shop-M\u00FCnzen, Frucht ===== */
+window.tzAdmS=()=>{const v=parseFloat($("tzav").value);if(isNaN(v))return toast("Zahl eingeben");if(ADM.to){const n=(LB.list.find(i=>i.id==ADM.to)||{}).name;if(!n){ADM.to=null;return toast("Spieler nicht online")}lobbySend({type:"gift",to:ADM.to,kind:"s",amt:v});ADM.to=null;toast("Gesendet an "+n+" \u2714");render()}else{S.sc=Math.max(0,(S.sc||0)+v);save();toast("OK");render()}};
+const _ad=admR;admR=function(){_ad();ADM.on&&$("mb").insertAdjacentHTML("beforeend",'<h4>\u{1F7E1} Shop-M\u00FCnzen</h4><small>Empf\u00E4nger oben w\u00E4hlen, sonst du selbst (negativ = abziehen)</small><input id="tzav" type="number" value="100" style="width:100%;box-sizing:border-box;padding:10px;margin:6px 0"><div class="g"><button class="b" onclick="tzAdmS()">+ Shop-M\u00FCnzen</button></div><h4>\u{1F348} One-Piece</h4><div class="g"><button class="b" onclick="tzFruit()">Frucht spawnen</button><button onclick="S.noSwim=Date.now()+6e5;S.own.gum=1;save();toast(\'Frucht-Effekt 10 Min\')">Effekt direkt</button></div>')};
+/* ===== Handel ===== */
+const TR=window.TR={in:null,sel:null,f:{gm:0,gc:0,gs:0,wm:0,wc:0,ws:0},gi:[],wi:[]};S.trOut=S.trOut||null;
+const NB=x=>{x=Math.floor(Number(x));return isFinite(x)&&x>0?x:0},cl=o=>({m:NB(o&&o.m),c:NB(o&&o.c),s:NB(o&&o.s),i:((o&&o.i)||[]).filter(k=>SH[k])});
+const canB=o=>S.money>=o.m&&S.chips>=o.c&&(S.sc||0)>=o.s&&o.i.every(k=>S.own[k]);
+const tkB=o=>{S.money-=o.m;S.chips-=o.c;S.sc=(S.sc||0)-o.s;o.i.forEach(k=>{delete S.own[k];["hat","back"].forEach(s=>S.eq[s]==k&&(S.eq[s]=null))});back()};
+const gvB=o=>{S.money+=o.m;S.chips+=o.c;S.sc=(S.sc||0)+o.s;o.i.forEach(k=>S.own[k]=1)};
+const fb=o=>[o.m?"$"+fmt(o.m):"",o.c?"\u{1FA99} "+fmt(o.c):"",o.s?"\u{1F7E1} "+fmt(o.s):"",...o.i.map(k=>SH[k][0])].filter(x=>x).join(" \u00B7 ")||"nichts";
+const esc=s=>String(s).replace(/</g,"&lt;");
+const snd=(to,pl)=>lobbySend({type:"gift",to,kind:"tr",amt:0,pl});
+window.tzTradeIn=d=>{const x=d.pl;if(!x)return;
+if(x.t=="offer"){TR.in={id:x.id,from:d.fid,name:d.from,give:cl(x.give),want:cl(x.want)};toast("\u{1F91D} Handelsanfrage von "+d.from);view||openM("tzt");view=="tzt"&&render()}
+else if(x.t=="cancel"){TR.in&&TR.in.id==x.id&&(TR.in=null);view=="tzt"&&render()}
+else if(S.trOut&&S.trOut.id==x.id&&d.fid==S.trOut.to){const o=S.trOut;S.trOut=null;if(x.t=="no"){gvB(o.give);toast("Handel abgelehnt \u2013 zur\u00FCckerstattet")}else if(x.t=="ok"){gvB(o.want);toast("\u{1F91D} Handel abgeschlossen!")}save();view=="tzt"&&render()}};
+window.tzTg=(a,k)=>{const i=TR[a].indexOf(k);i<0?TR[a].push(k):TR[a].splice(i,1);render()};
+window.tzSend=()=>{const pt=(LB.list||[]).find(x=>x.id==TR.sel);if(!pt)return toast("Partner w\u00E4hlen");const g=cl({m:TR.f.gm,c:TR.f.gc,s:TR.f.gs,i:TR.gi.filter(k=>S.own[k])}),w=cl({m:TR.f.wm,c:TR.f.wc,s:TR.f.ws,i:TR.wi});if(!canB(g))return toast("Du hast nicht genug");const id=Date.now()+Math.random().toString(36).slice(2,6);tkB(g);S.trOut={id,give:g,want:w,to:pt.id,nm:pt.name||"Taucher"};save();snd(pt.id,{t:"offer",id,give:g,want:w});toast("Angebot gesendet");render()};
+window.tzAcc=()=>{const x=TR.in;if(!x)return;if(!canB(x.want))return toast("Du hast nicht genug");tkB(x.want);gvB(x.give);save();snd(x.from,{t:"ok",id:x.id});TR.in=null;toast("\u{1F91D} Handel abgeschlossen!");render()};
+window.tzNo=()=>{const x=TR.in;if(!x)return;snd(x.from,{t:"no",id:x.id});TR.in=null;render()};
+window.tzCancel=()=>{const o=S.trOut;if(!o)return;gvB(o.give);snd(o.to,{t:"cancel",id:o.id});S.trOut=null;save();toast("Abgebrochen \u2013 zur\u00FCckerstattet");render()};
+const inp=(l,k)=>'<div class="r"><span>'+l+'</span><input type="number" min="0" value="'+TR.f[k]+'" oninput="TR.f.'+k+'=this.value" style="width:110px;color:#000;background:#fff;border-radius:6px;border:1px solid #888;padding:6px"></div>';
+const tg=(a,k)=>'<button '+(TR[a].includes(k)?'class="b"':'')+' onclick="tzTg(\''+a+'\',\''+k+'\')">'+SH[k][0]+'</button>';
+const _r3=render;render=function(){_r3();if(view!="tzt")return;let h='<h3>\u{1F91D} Handel</h3>';
+if(TR.in){const x=TR.in;h+='<p><b>'+esc(x.name)+'</b> bietet dir:<br>'+fb(x.give)+'<br>und m\u00F6chte von dir:<br>'+fb(x.want)+'</p><div class="g"><button class="b" onclick="tzAcc()">\u2705 Annehmen</button><button onclick="tzNo()">\u274C Ablehnen</button></div>'}
+else if(S.trOut){const o=S.trOut;h+='<p>Warte auf <b>'+esc(o.nm)+'</b> \u2026<br>Du gibst: '+fb(o.give)+'<br>Du bekommst: '+fb(o.want)+'</p><div class="g"><button onclick="tzCancel()">Abbrechen (Erstattung)</button></div>'}
+else{const os=(typeof LB!="undefined"&&LB.list||[]).filter(x=>x.id!=LB.myId);h+='<small>Partner (online):</small><div class="g">'+(os.length?os.map(x=>'<button '+(TR.sel==x.id?'class="b"':'')+' onclick="TR.sel=\''+x.id+'\';render()">'+esc(x.name||"Taucher")+'</button>').join(""):'<small>Niemand online</small>')+'</div><h4>Du gibst</h4>'+inp("$ Geld","gm")+inp("\u{1FA99} Chips","gc")+inp("\u{1F7E1} Shop-M\u00FCnzen","gs")+'<div class="g">'+Object.keys(S.own).filter(k=>S.own[k]&&SH[k]).map(k=>tg("gi",k)).join("")+'</div><h4>Du m\u00F6chtest</h4>'+inp("$ Geld","wm")+inp("\u{1FA99} Chips","wc")+inp("\u{1F7E1} Shop-M\u00FCnzen","ws")+'<div class="g">'+Object.keys(SH).map(k=>tg("wi",k)).join("")+'</div><div class="g"><button class="b" onclick="tzSend()">Angebot senden</button></div><small>Dein Angebot wird sofort reserviert und bei Ablehnung/Abbruch erstattet.</small>'}
+$("mb").innerHTML=h};
+bar.insertAdjacentHTML("beforeend",'<button class="b" onclick="openM(\'tzt\')">\u{1F91D} Handel</button>');
 })();
