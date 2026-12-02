@@ -45,4 +45,31 @@ const _cu=cuR;cuR=function(){_cu();const o=Object.keys(S.own);o.length&&$("mb").
 const SL={};let tzM={hat:null,back:null};
 function back(){if(!THREE.GLTFLoader)return;["hat","back"].forEach(s=>{const k=S.eq[s];if(tzM[s]&&tzM[s].k!=k){pg.remove(tzM[s].o);tzM[s]=null}if(k&&!tzM[s]){const d=SH[k];tzM[s]={k,o:new THREE.Group};pg.add(tzM[s].o);const m=tzM[s];new THREE.GLTFLoader().load(d[3],g=>{const w=fit(g.scene,d[4],1);s=="hat"?w.position.y=.95:(w.position.set(0,.3,-.45),w.rotation.y=Math.PI);m.o.add(w)},0,e=>console.warn(d[3],e))}})}
 back();
+
+/* ===== Feste Arena-Bl\u00F6cke ===== */
+let COL=[],ct=0;
+function scan(){COL=[];sc.children.forEach(m=>{const g=m.geometry&&m.geometry.parameters;if(m.isMesh&&m.geometry.type=="BoxGeometry"&&g.height>=1&&g.width<=3.2&&g.depth<=3.2&&m.position.y>.4&&m.position.y<1&&Math.abs(m.position.x)>500)COL.push(m)})}
+const _cz=clampZone;clampZone=function(){_cz();if(typeof zone=="undefined"||zone<2)return;if(performance.now()-ct>2000){ct=performance.now();scan()}COL.forEach(m=>{const g=m.geometry.parameters,c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y),dx=p.x-m.position.x,dz=p.z-m.position.z,lx=c*dx-s*dz,lz=s*dx+c*dz,hx=g.width/2+.45,hz=g.depth/2+.45;if(Math.abs(lx)<hx&&Math.abs(lz)<hz){let nx=lx,nz=lz;hx-Math.abs(lx)<hz-Math.abs(lz)?nx=(lx<0?-1:1)*hx:nz=(lz<0?-1:1)*hz;p.x=m.position.x+c*nx+s*nz;p.z=m.position.z-s*nx+c*nz}})};
+/* ===== One-Piece-Event ===== */
+const IXc=-17,IZc=17,IY=26,IR=7,fl={air:0,on:0,ch:0},Z0=()=>typeof zone=="undefined"||zone==0;let fr=null;
+window.NS=()=>Date.now()<(S.noSwim||0);
+window.FLYU=(t,o)=>{if(!Z0()){o||(p.y=0,p.vy=0);return}const onI=Math.hypot(p.x-IXc,p.z-IZc)<IR;
+if(fl.air){p.vy-=22*t;p.y+=p.vy*t;if(onI&&p.vy<=0&&p.y<=IY){p.y=IY;p.vy=0;fl.air=0;fl.on=1}else if(p.y<=0){p.y=0;p.vy=0;fl.air=0}}
+else if(fl.on){if(onI)p.y=IY;else{fl.on=0;fl.air=1;p.vy=0}}
+else if(!o||NS()){p.y=0;p.vy=0}};
+const bM=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o||1,fog:false});
+const isl=new THREE.Mesh(new THREE.CylinderGeometry(IR,IR-2,1.4,24),new THREE.MeshBasicMaterial({color:0x6bbf59}));isl.position.set(IXc,IY-.7,IZc);sc.add(isl);
+const rock=new THREE.Mesh(new THREE.ConeGeometry(IR-2,5,16),new THREE.MeshBasicMaterial({color:0x8a6a45}));rock.rotation.x=Math.PI;rock.position.set(IXc,IY-3.9,IZc);sc.add(rock);
+const rg=new THREE.Mesh(new THREE.RingGeometry(2.2,3,32),bM(0xffe066,.9));rg.rotation.x=-Math.PI/2;rg.position.set(IXc,.06,IZc);sc.add(rg);
+const bm=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,IY,20,1,true),bM(0xffe066,.12));bm.position.set(IXc,IY/2,IZc);sc.add(bm);
+const loot=[];[0,0,0,0,1,2].forEach((k,i)=>{const m=new THREE.Mesh(k==1?new THREE.OctahedronGeometry(.45):k==2?new THREE.BoxGeometry(.7,.7,.7):new THREE.CylinderGeometry(.5,.5,.12,16),bM(k==0?0xffd23d:k==1?0x4da6ff:0x5fd35f));const a=i*1.05;m.position.set(IXc+Math.cos(a)*4.5,IY+1.1,IZc+Math.sin(a)*4.5);m.userData={k,t:0};sc.add(m);loot.push(m)});
+function spawnFruit(){if(fr)return;fr=new THREE.Group;fr.add(new THREE.Mesh(new THREE.SphereGeometry(.8,16,16),bM(0xffe066,.55)),Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,16,8),bM(0xffffaa,.35)),{position:new THREE.Vector3(0,8,0)}));fr.position.set((Math.random()-.5)*8,.6,(Math.random()-.5)*8);sc.add(fr);const f=fr;if(THREE.GLTFLoader)new THREE.GLTFLoader().load("gum_gum_frucht.glb",g=>{const w=fit(g.scene,.9,1);f.add(w)},0,()=>{});toast("\u{1F348} Eine leuchtende Frucht ist im Becken aufgetaucht!")}
+window.tzFruit=spawnFruit;
+setInterval(()=>{Z0()&&!fr&&!NS()&&Math.random()<LUCK()/10&&spawnFruit()},60000);
+(function lp(){requestAnimationFrame(lp);if(!Z0())return;const T=performance.now()/1e3;
+if(fr){fr.rotation.y=T*2;fr.position.y=.6+Math.sin(T*3)*.15;if(Math.hypot(p.x-fr.position.x,p.z-fr.position.z)<1.8&&p.y>-3){sc.remove(fr);fr=null;S.noSwim=Date.now()+6e5;S.own.gum=1;save();keyPop("\u{1F348} Gum-Gum-Frucht!<br><small>10 Min kein Schwimmen \u2013 nutze \u26A1 Aufladen &amp; springe auf die Insel</small>")}}
+loot.forEach(m=>{m.rotation.y=T*2;if(!m.visible){T>m.userData.t&&(m.visible=true);return}if(m.position.distanceTo(pg.position)<1.7){m.visible=false;m.userData.t=T+45;const k=m.userData.k,W=(S.w|0)+1;if(k==0){S.chips+=300*W;toast("+"+fmt(300*W)+" Chips")}else if(k==1){S.sc=(S.sc||0)+2;toast("+2 \u{1F7E1} Shop-M\u00FCnzen")}else{S.money+=5e3*W;toast("+$"+fmt(5e3*W))}save()}})})();
+bar.insertAdjacentHTML("beforeend",'<button id="tzj" class="b" style="display:none" onclick="tzJump()">\u26A1 Aufladen</button>');
+window.tzJump=()=>{if(fl.air||fl.ch||!NS())return;fl.ch=1;let n=0;const iv=setInterval(()=>{n++;$("tzj").textContent="\u26A1 "+"\u25A0".repeat(n)+"\u25A1".repeat(6-n);if(n>=6){clearInterval(iv);fl.ch=0;p.vy=Math.sqrt(2*22*(IY+4));fl.air=1;fl.on=0;toast("\u{1F680} Sprung!")}},250)};
+setInterval(()=>{const b=$("tzj"),on=NS()&&Z0();b.style.display=on?"":"none";if(on&&!fl.ch){const r=Math.ceil(((S.noSwim||0)-Date.now())/1e3);b.textContent="\u26A1 Aufladen \u00B7 "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")}},500);
 })();
