@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiefsee-Zocker · Handelshalle</title>
+<style>
+:root{--fg:#eaf6ff;--ac:#ffc83d;box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0b1b2b;color:var(--fg);font:15px system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#ui{position:fixed;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 84px)}
+.wrap{max-width:520px;margin:0 auto}
+#hud{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pill{background:#000a;padding:6px 10px;border-radius:14px;font-weight:600}
+.pill.adm{color:#ffd23d;border:1px solid #ffd23d}
+button{font:inherit;color:#fff;background:#1d6fa5;border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.b{background:var(--ac);color:#222;font-weight:700}
+.red{background:#c0392b!important;color:#fff!important}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#tabs button{flex:1;min-width:84px;background:#0b4f7ccc}
+#tabs button.on{background:var(--ac);color:#222;font-weight:700}
+#panel{background:#10283de6;border-radius:18px;padding:16px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #fff2}
+.g{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.g button{flex:1}
+h3,h4{margin:4px 0 8px}
+small{opacity:.75}
+hr{border:0;border-top:1px solid #fff2;margin:12px 0}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+input.t{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;color:#000;background:#fff;border-radius:8px;border:1px solid #888}
+#back{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:5;padding:14px 26px;font-size:17px;box-shadow:0 4px 14px #0008}
+#t{z-index:90;position:fixed;left:50%;top:18%;transform:translate(-50%);background:#000d;padding:8px 14px;border-radius:12px;display:none;pointer-events:none;text-align:center;max-width:80%}
+#lbs{position:fixed;top:2px;right:6px;font:11px sans-serif;color:#fff;background:#0008;padding:2px 6px;border-radius:8px;z-index:9;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="lbs"></div>
+<div id="ui"><div class="wrap">
+  <div id="hud">
+    <span class="pill">💵 $<span id="hm"></span></span>
+    <span class="pill">🪙 <span id="hc"></span></span>
+    <span class="pill">🟡 <span id="hs"></span></span>
+    <span class="pill" id="hn"></span>
+    <span class="pill adm" id="ha" style="display:none">👑 Admin</span>
+  </div>
+  <h3 style="margin:2px 4px 8px">🏛 Handelshalle</h3>
+  <div id="tabs"></div>
+  <div id="panel"></div>
+</div></div>
+<button id="back" class="b" onclick="back()">↩ Zurück zur Welt</button>
+<div id="t"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ===== Grundlagen & Spielstand (gleicher Speicher wie die Welten: localStorage "tz1") ===== */
+const $=e=>document.getElementById(e),fmt=e=>Math.floor(e).toLocaleString("de-DE");
+const esc=e=>String(e).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WM=[1,10,100,1e3,1e4,1e5,1e6];
+let S={money:0,chips:0,u:[0,0,0,0,0],coin:0,bot:null,nm:"",adm:0,sc:0,own:{},eq:{},w:0,trOut:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem("tz1")||"{}"))}catch{}
+if(!Array.isArray(S.u))S.u=[0,0,0,0,0];while(S.u.length<5)S.u.push(0);
+S.own=S.own||{};S.eq=S.eq||{};S.sc=S.sc||0;S.coin=+S.coin||0;S.money=+S.money||0;S.chips=+S.chips||0;
+const KEYS=["money","chips","coin","bot","sc","own","eq","trOut","mk"];
+function save(){
+  try{
+    const cur=JSON.parse(localStorage.getItem("tz1")||"{}");
+    KEYS.forEach(k=>{cur[k]=S[k]});
+    if(!Array.isArray(cur.u))cur.u=[0,0,0,0,0];
+    cur.u[4]=S.u[4];
+    localStorage.setItem("tz1",JSON.stringify(cur));
+  }catch{}
+}
+let tt;function toast(e){const t=$("t");t.textContent=e;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200)}
+const myName=()=>(S.nm||"Taucher").slice(0,16);
+function back(){
+  let f=S.ret;
+  if(typeof f!=="string"||!/^index[a-z0-9]+\.html$/.test(f))f="indexwelt"+(((S.w|0)%7)+1)+".html";
+  save();location.href=f;
+}
+
+/* ===== Markt COIN-X (Kurs läuft auch zwischen Besuchen weiter) ===== */
+let price=100,ph=[],frz=0;
+const stepP=()=>Math.max(20,Math.min(500,price*(1+(Math.random()-.5)*.05+(100-price)*3e-4)));
+(function(){
+  const m=S.mk;
+  if(m&&isFinite(m.p)&&Array.isArray(m.h)&&m.h.length>=80){
+    price=Math.max(20,Math.min(500,+m.p));ph=m.h.slice(-80).map(Number);
+    const n=Math.min(3600,Math.max(0,Math.floor((Date.now()-(+m.t||Date.now()))/1000)));
+    for(let i=0;i<n;i++){price=stepP();ph.push(price);ph.shift()}
+  }else{
+    for(let i=0;i<80;i++){price=Math.max(20,Math.min(500,price*(1+(Math.random()-.5)*.05)));ph.push(price)}
+  }
+})();
+const mkSave=()=>{S.mk={p:+price.toFixed(4),h:ph.map(x=>+x.toFixed(3)),t:Date.now()}};
+function tr(e){
+  if(e==0){S.money+=S.coin*price;S.coin=0}
+  else{
+    if(e<0)e=S.money;
+    e=Math.min(e,S.money);
+    if(e<1)return toast("Zu wenig Geld");
+    S.money-=e;S.coin+=e/price;
+  }
+  save();updM();
+}
+function startBot(e){
+  e=Math.min(Math.floor(e),Math.floor(S.money));
+  if(!(e>=10))return toast("Mindestens $10");
+  S.money-=e;
+  S.bot={end:Date.now()+6e5,inv:e,res:e*(.82+Math.random()*.5+.04*S.u[4])};
+  save();updM();
+}
+function collect(){
+  if(!S.bot)return;
+  const e=S.bot.res-S.bot.inv;
+  S.money+=S.bot.res;
+  toast((e>=0?"Bot-Gewinn +$":"Bot-Verlust −$")+fmt(Math.abs(e)));
+  S.bot=null;save();updM();
+}
+let lastKey="";
+function drawChart(cv,w,h){
+  const x=cv.getContext("2d"),t=Math.min(...ph),n=Math.max(...ph);
+  x.clearRect(0,0,w,h);x.beginPath();
+  ph.forEach((a,l)=>x[l?"lineTo":"moveTo"](l*w/79,h-10-(a-t)/(n-t||1)*(h-20)));
+  x.strokeStyle=ph[79]>=ph[0]?"#3ddc84":"#ff5a4a";x.lineWidth=2;x.stroke();
+}
+function updM(){
+  hud();
+  if(tab!="mk"||!$("ch"))return;
+  $("pr").textContent=price.toFixed(2);$("hd2").textContent=S.coin.toFixed(2);
+  $("hv").textContent=fmt(S.coin*price);$("mo").textContent=fmt(S.money);
+  drawChart($("ch"),400,140);
+  const o=S.bot?S.bot.end-Date.now():0,i=S.bot?(o<=0?"d":"r"):"i",s=$("bot");
+  if(i!=lastKey){
+    lastKey=i;
+    s.innerHTML=i=="i"?'<small>Der Bot handelt 10 Minuten für dich (auch während du tauchst). Rendite schwankt, Verlust möglich.</small><div class="g"><button onclick="startBot(100)">$100</button><button onclick="startBot(1000)">$1000</button><button onclick="startBot(S.money*.5)">50%</button><button onclick="startBot(S.money)">Alles</button></div>'
+      :i=="d"?"<p>Fertig! Ergebnis: <b>$"+fmt(S.bot.res)+"</b> (Einsatz $"+fmt(S.bot.inv)+')</p><button class="b" onclick="collect()">Abholen</button>'
+      :"<p>Bot arbeitet mit $"+fmt(S.bot.inv)+' … <b id="cd"></b></p><div style="height:8px;background:#0006;border-radius:4px"><div id="pb" style="height:100%;background:#4df;border-radius:4px"></div></div>';
+  }
+  if(i=="r"){
+    $("cd").textContent=Math.floor(o/6e4)+":"+String(Math.floor(o/1e3)%60).padStart(2,"0");
+    $("pb").style.width=(100-o/6e3)+"%";
+  }
+}
+
+/* ===== Trading-Algorithmus (Upgrade) ===== */
+const MAXL=6,ALG_BASE=150;
+const algCost=()=>Math.round(ALG_BASE*Math.pow(2.1,S.u[4])*(WM[S.w|0]||1));
+function buyAlg(){
+  if(S.u[4]>=MAXL)return;
+  const c=algCost();
+  if(S.money<c)return toast("Zu wenig Geld");
+  S.money-=c;S.u[4]++;save();render();
+}
+
+/* ===== Spieler-Handel ===== */
+const ITEMS={hut:["👒 Ruffys Strohhut","hat"],feu:["🔥 Feuerfrucht (Rücken)","back"],gum:["🍈 Gum-Gum-Frucht (Rücken)","back"]};
+const TR={in:null,sel:null,f:{gm:0,gc:0,gs:0,wm:0,wc:0,ws:0},gi:[],wi:[]};
+S.trOut=S.trOut||null;
+const Q=e=>(e=Math.floor(Number(e)),isFinite(e)&&e>0?e:0);
+const O=e=>({m:Q(e&&e.m),c:Q(e&&e.c),s:Q(e&&e.s),i:Array.isArray(e&&e.i)?e.i.filter(t=>ITEMS[t]):[]});
+const have=e=>S.money>=e.m&&S.chips>=e.c&&(S.sc||0)>=e.s&&e.i.every(t=>S.own[t]);
+const take=e=>{S.money-=e.m;S.chips-=e.c;S.sc=(S.sc||0)-e.s;e.i.forEach(t=>{delete S.own[t];["hat","back"].forEach(n=>S.eq[n]==t&&(S.eq[n]=null))})};
+const give=e=>{S.money+=e.m;S.chips+=e.c;S.sc=(S.sc||0)+e.s;e.i.forEach(t=>S.own[t]=1)};
+const show=e=>[e.m?"$"+fmt(e.m):"",e.c?"🪙 "+fmt(e.c):"",e.s?"🟡 "+fmt(e.s):"",...e.i.map(t=>ITEMS[t][0])].filter(t=>t).join(" · ")||"nichts";
+const sendTr=(to,pl)=>lobbySend({type:"gift",to:to,kind:"tr",pl:pl});
+function tradeIn(e){
+  const t=e&&e.pl;if(!t||typeof t!="object")return;
+  if(t.t=="offer"){
+    TR.in={id:String(t.id).slice(0,40),from:e.fid,name:e.from,give:O(t.give),want:O(t.want)};
+    toast("🤝 Handelsanfrage von "+e.from);tab="pl";render();
+  }else if(t.t=="cancel"){
+    if(TR.in&&TR.in.id==t.id)TR.in=null;render();
+  }else if((t.t=="no"||t.t=="ok")&&S.trOut&&S.trOut.id==t.id&&e.fid==S.trOut.to){
+    const n=S.trOut;S.trOut=null;
+    if(t.t=="no"){give(n.give);toast("Handel abgelehnt – zurückerstattet")}
+    else{give(n.want);toast("🤝 Handel abgeschlossen!")}
+    save();render();
+  }
+}
+function tzTg(k,v){const n=TR[k].indexOf(v);n<0?TR[k].push(v):TR[k].splice(n,1);render()}
+function tzSend(){
+  const e=(LB.list||[]).find(s=>s.id==TR.sel);
+  if(!e)return toast("Partner wählen");
+  const t=O({m:TR.f.gm,c:TR.f.gc,s:TR.f.gs,i:TR.gi.filter(s=>S.own[s])}),n=O({m:TR.f.wm,c:TR.f.wc,s:TR.f.ws,i:TR.wi});
+  if(!have(t))return toast("Du hast nicht genug");
+  const o=Date.now()+Math.random().toString(36).slice(2,6);
+  take(t);
+  S.trOut={id:o,give:t,want:n,to:e.id,nm:e.name||"Taucher"};
+  save();sendTr(e.id,{t:"offer",id:o,give:t,want:n});
+  toast("Angebot gesendet");render();
+}
+function tzAcc(){
+  const e=TR.in;if(!e)return;
+  if(!have(e.want))return toast("Du hast nicht genug");
+  take(e.want);give(e.give);save();
+  sendTr(e.from,{t:"ok",id:e.id});
+  TR.in=null;toast("🤝 Handel abgeschlossen!");render();
+}
+function tzNo(){const e=TR.in;if(!e)return;sendTr(e.from,{t:"no",id:e.id});TR.in=null;render()}
+function tzCancel(){
+  const e=S.trOut;if(!e)return;
+  give(e.give);sendTr(e.to,{t:"cancel",id:e.id});
+  S.trOut=null;save();toast("Abgebrochen – zurückerstattet");render();
+}
+const fld=(l,k)=>'<div class="r"><span>'+l+'</span><input class="t" style="width:110px;margin:0;padding:6px" type="number" min="0" value="'+TR.f[k]+'" oninput="TR.f.'+k+'=this.value"></div>';
+const itb=(k,id)=>"<button "+(TR[k].includes(id)?'class="b"':"")+" onclick=\"tzTg('"+k+"','"+id+"')\">"+ITEMS[id][0]+"</button>";
+function plHTML(){
+  let e="<h3>🤝 Spieler-Handel</h3>";
+  if(TR.in){
+    const t=TR.in;
+    e+="<p><b>"+esc(t.name)+"</b> bietet dir:<br>"+show(t.give)+"<br>und möchte von dir:<br>"+show(t.want)+'</p><div class="g"><button class="b" onclick="tzAcc()">✅ Annehmen</button><button onclick="tzNo()">❌ Ablehnen</button></div>';
+  }else if(S.trOut){
+    const t=S.trOut;
+    e+="<p>Warte auf <b>"+esc(t.nm)+"</b> …<br>Du gibst: "+show(t.give)+"<br>Du bekommst: "+show(t.want)+'</p><div class="g"><button onclick="tzCancel()">Abbrechen (Erstattung)</button></div>';
+  }else{
+    const t=(LB.list||[]).filter(n=>n.id!=LB.myId);
+    e+="<small>Partner (gerade in der Handelshalle):</small><div class=\"g\">"+(t.length?t.map(n=>"<button "+(TR.sel==n.id?'class="b"':"")+" onclick=\"TR.sel='"+n.id+"';render()\">"+esc(n.name||"Taucher")+"</button>").join(""):"<small>Niemand online</small>")+"</div>"
+      +"<h4>Du gibst</h4>"+fld("$ Geld","gm")+fld("🪙 Chips","gc")+fld("🟡 Shop-Münzen","gs")
+      +'<div class="g">'+Object.keys(S.own).filter(n=>S.own[n]&&ITEMS[n]).map(n=>itb("gi",n)).join("")+"</div>"
+      +"<h4>Du möchtest</h4>"+fld("$ Geld","wm")+fld("🪙 Chips","wc")+fld("🟡 Shop-Münzen","ws")
+      +'<div class="g">'+Object.keys(ITEMS).map(n=>itb("wi",n)).join("")+"</div>"
+      +'<div class="g"><button class="b" onclick="tzSend()">Angebot senden</button></div><small>Dein Angebot wird sofort reserviert und bei Ablehnung/Abbruch erstattet. Beide Spieler müssen gleichzeitig in der Handelshalle sein.</small>';
+  }
+  return e;
+}
+
+/* ===== Lobby der Handelshalle (PeerJS, wie in den Welten: erster Spieler ist Host) ===== */
+const LOBBY_ID="tiefsee-zocker-handelshalle-v1";
+const PCFG={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun2.l.google.com:19302"},{urls:"stun:stun3.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:global.stun.twilio.com:3478"},{urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}]}};
+const LB={peer:null,host:false,conn:null,conns:{},names:{},last:{},list:[],myId:null};
+let lbTm=null,lbT="";
+const lbSt=t=>{lbT=t;lbDraw()};
+function lbDraw(){const el=$("lbs");if(el)el.textContent=lbT+" · "+(LB.list||[]).length+" online"}
+const lbRetry=ms=>{clearTimeout(lbTm);lbTm=setTimeout(lobbyJoin,ms||1500+Math.random()*1500)};
+const lbAlive=()=>LB.peer&&!LB.peer.destroyed&&(LB.host||(LB.conn&&LB.conn.open));
+function plChanged(){lbDraw();if(tab=="pl"&&!TR.in&&!S.trOut)render()}
+function lobbyJoin(){
+  if(typeof Peer=="undefined")return lbSt("🔴 PeerJS fehlt");
+  clearTimeout(lbTm);
+  if(LB.peer)try{LB.peer.destroy()}catch{}
+  LB.host=false;LB.conns={};LB.names={};LB.last={};LB.conn=null;LB.myId=null;LB.list=[];
+  lbSt("🟡 verbinde");
+  const e=LB.peer=new Peer(LOBBY_ID,PCFG);
+  e.on("open",id=>{if(LB.peer!==e)return;LB.host=true;LB.myId=id;LB.names[id]=myName();lbSt("🟢 Host");hostUpdate();hostListen(e)});
+  e.on("error",t=>{if(LB.peer!==e)return;t.type=="unavailable-id"?lobbyClient():lbRetry()});
+  e.on("disconnected",()=>{if(LB.peer===e&&!e.destroyed)try{e.reconnect()}catch{}});
+}
+function hostListen(e){
+  e.on("connection",t=>{
+    LB.conns[t.peer]=t;LB.last[t.peer]=Date.now();
+    const n=()=>{LB.conns[t.peer]=t;t.open&&t.send({type:"players",list:LB.list})};
+    t.open&&n();t.on("open",n);t.on("error",()=>{});
+    t.on("data",o=>{
+      if(!o||typeof o!="object")return;
+      LB.last[t.peer]=Date.now();
+      if(o.type=="hello"){LB.names[t.peer]=String(o.name||"").slice(0,16);hostUpdate()}
+      if(o.type=="gift")hostRoute(o,t.peer);
+    });
+    t.on("close",()=>{delete LB.conns[t.peer];delete LB.names[t.peer];delete LB.last[t.peer];hostUpdate()});
+  });
+}
+function hostUpdate(){
+  LB.list=Object.keys(LB.names).map(e=>({id:e,name:LB.names[e]}));
+  Object.values(LB.conns).forEach(e=>e.open&&e.send({type:"players",list:LB.list}));
+  plChanged();
+}
+function hostRoute(e,from){
+  if(e.kind!="tr"||!e.pl||typeof e.pl!="object")return;
+  const n={type:"gift",kind:"tr",pl:e.pl,fid:from,from:LB.names[from]||"Jemand"};
+  if(e.to==LB.myId)tradeIn(n);
+  else if(LB.conns[e.to]&&LB.conns[e.to].open)LB.conns[e.to].send(n);
+}
+function lobbyClient(){
+  try{LB.peer.destroy()}catch{}
+  const e=LB.peer=new Peer(void 0,PCFG);
+  e.on("open",id=>{
+    if(LB.peer!==e)return;
+    LB.myId=id;
+    const n=LB.conn=e.connect(LOBBY_ID,{reliable:true}),o=setTimeout(()=>{!n.open&&LB.peer===e&&lbRetry(500)},8e3);
+    n.on("open",()=>{clearTimeout(o);lbSt("🟢 verbunden");lobbyHello()});
+    n.on("error",()=>{});
+    n.on("data",i=>{
+      if(!i||typeof i!="object")return;
+      if(i.type=="players"&&Array.isArray(i.list)){LB.list=i.list;plChanged()}
+      if(i.type=="gift"&&i.kind=="tr")tradeIn(i);
+    });
+    n.on("close",()=>{clearTimeout(o);if(LB.peer===e){LB.list=[];plChanged();lbSt("🔴 getrennt");lbRetry()}});
+  });
+  e.on("error",()=>{if(LB.peer===e){lbSt("🟡 suche Host");lbRetry()}});
+  e.on("disconnected",()=>{if(LB.peer===e&&!e.destroyed)try{e.reconnect()}catch{}});
+}
+function lobbyHello(){
+  if(LB.host){LB.names[LB.myId]=myName();hostUpdate()}
+  else if(LB.conn&&LB.conn.open)LB.conn.send({type:"hello",name:myName()});
+}
+function lobbySend(e){
+  if(LB.host)hostRoute(e,LB.myId);
+  else if(LB.conn&&LB.conn.open)LB.conn.send(e);
+}
+setInterval(()=>{ // Lebenszeichen + Aufräumen
+  if(LB.host){
+    const n=Date.now();let ch=false;
+    Object.keys(LB.names).forEach(id=>{
+      if(id!=LB.myId&&n-(LB.last[id]||0)>12e3){try{LB.conns[id]&&LB.conns[id].close()}catch{}delete LB.conns[id];delete LB.names[id];delete LB.last[id];ch=true}
+    });
+    ch&&hostUpdate();
+  }else lobbyHello();
+},4000);
+addEventListener("pagehide",()=>{try{LB.peer&&LB.peer.destroy()}catch{}});
+addEventListener("pageshow",e=>{e.persisted&&lobbyJoin()});
+document.addEventListener("visibilitychange",()=>{!document.hidden&&!lbAlive()&&lobbyJoin()});
+
+/* ===== Oberfläche ===== */
+let tab="mk";
+function setTab(e){tab=e;lastKey="";render()}
+function hud(){
+  $("hm").textContent=fmt(S.money);$("hc").textContent=fmt(S.chips);$("hs").textContent=fmt(S.sc||0);
+  $("hn").textContent="👤 "+(S.nm||"Taucher");$("ha").style.display=S.adm?"":"none";
+}
+function admSet(k){
+  const t=parseFloat($("av").value);
+  if(k=="p"){if(isNaN(t))return toast("Zahl eingeben");price=Math.max(.01,t)}
+  if(k=="x")price*=2;
+  if(k=="h")price/=2;
+  if(k=="f"){frz^=1}
+  ph[ph.length-1]=price;mkSave();save();toast("OK");render();
+}
+function render(){
+  const tabs=[["mk","📈 Markt & Bot"],["alg","⚙ Algorithmus"],["pl","🤝 Spieler"]];
+  if(S.adm)tabs.push(["adm","🔧 Admin"]);
+  $("tabs").innerHTML=tabs.map(([k,l])=>'<button class="'+(tab==k?"on":"")+'" onclick="setTab(\''+k+'\')">'+l+"</button>").join("");
+  const p=$("panel");
+  if(tab=="mk"){
+    p.innerHTML='<h3>📈 Markt: COIN-X</h3><canvas id="ch" width="400" height="140" style="width:100%;background:#0006;border-radius:8px"></canvas><p>Kurs $<b id="pr"></b> · Bestand <b id="hd2"></b> (≈$<span id="hv"></span>) · Geld $<span id="mo"></span></p><div class="g"><button onclick="tr(100)">Kaufe $100</button><button onclick="tr(1000)">Kaufe $1000</button><button onclick="tr(-1)">Alles kaufen</button><button onclick="tr(0)">Alles verkaufen</button></div><hr><h4>🤖 Trading-Bot (10 Min)</h4><div id="bot"></div>';
+    lastKey="";updM();
+  }else if(tab=="alg"){
+    const l=S.u[4],mx=l>=MAXL;
+    p.innerHTML='<h3>⚙ Trading-Algorithmus</h3><p>Der Algorithmus verbessert die Rendite deines Trading-Bots (+4 % je Stufe).</p><div class="r"><div><b>Trading-Algorithmus</b> '+l+"/"+MAXL+'<br><small>bessere Bot-Rendite (aktuell +'+(l*4)+' %)</small></div><button class="b" '+(mx?"disabled":"")+' onclick="buyAlg()">'+(mx?"MAX":"$"+fmt(algCost()))+"</button></div><small>Der Preis richtet sich nach der Welt, in der du zuletzt warst.</small>";
+  }else if(tab=="pl"){
+    p.innerHTML=plHTML();
+  }else if(tab=="adm"&&S.adm){
+    p.innerHTML='<h3>🔧 Admin: Markt</h3><h4>📈 Kurs (jetzt '+price.toFixed(2)+')</h4><small>Zahl eingeben, dann „Kurs setzen“</small><input class="t" id="av" type="number" value="100"><div class="g"><button onclick="admSet(\'p\')">Kurs setzen</button><button onclick="admSet(\'x\')">×2</button><button onclick="admSet(\'h\')">÷2</button></div><div class="g"><button onclick="admSet(\'f\')">'+(frz?"🔒 Kurs fixiert (tippen zum Lösen)":"Kurs fixieren")+"</button></div>";
+  }else{tab="mk";render();return}
+  hud();
+}
+setInterval(()=>{
+  if(!frz)price=stepP();
+  ph.push(price);ph.shift();
+  mkSave();save();
+  updM();
+  try{window.hallDraw&&window.hallDraw()}catch{}
+},1000);
+
+/* ===== 3D-Hintergrund (optional – die Halle funktioniert auch ohne) ===== */
+(function(){
+  try{
+    if(typeof THREE=="undefined")return;
+    const cv=$("c"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+    R.setPixelRatio(Math.min(devicePixelRatio,2));
+    const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b1b2b);sc.fog=new THREE.FogExp2(0x0b1b2b,.018);
+    const cam=new THREE.PerspectiveCamera(60,1,.1,200);
+    sc.add(new THREE.AmbientLight(0xffffff,.75));
+    const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,12,8);sc.add(dl);
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x14283c,metalness:.4,roughness:.5}));
+    fl.rotation.x=-Math.PI/2;sc.add(fl);
+    const cm=new THREE.MeshStandardMaterial({color:0x2a4a68,metalness:.3,roughness:.6});
+    for(let i=-3;i<=3;i++)[-10,10].forEach(x=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,11,16),cm);c.position.set(x,5.5,-i*6-4);sc.add(c)});
+    const bc=document.createElement("canvas");bc.width=512;bc.height=256;
+    const bt=new THREE.CanvasTexture(bc);
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(16,8),new THREE.MeshBasicMaterial({map:bt}));
+    board.position.set(0,7,-18);sc.add(board);
+    const coin=new THREE.Group();
+    const cyl=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.28,32),new THREE.MeshStandardMaterial({color:0xffc83d,metalness:.8,roughness:.3}));
+    cyl.rotation.x=Math.PI/2;coin.add(cyl);coin.position.set(0,2.6,-11);sc.add(coin);
+    window.hallDraw=()=>{
+      const x=bc.getContext("2d");
+      x.fillStyle="#08131f";x.fillRect(0,0,512,256);
+      x.fillStyle="#ffc83d";x.font="bold 30px sans-serif";x.textAlign="left";x.fillText("COIN-X",16,40);
+      x.fillStyle=ph[79]>=ph[0]?"#3ddc84":"#ff5a4a";x.textAlign="right";x.fillText("$"+price.toFixed(2),496,40);
+      const t=Math.min(...ph),n=Math.max(...ph);
+      x.beginPath();ph.forEach((a,l)=>x[l?"lineTo":"moveTo"](16+l*480/79,236-(a-t)/(n-t||1)*170));
+      x.strokeStyle=x.fillStyle;x.lineWidth=4;x.stroke();
+      bt.needsUpdate=true;
+    };
+    window.hallDraw();
+    const rs=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+    addEventListener("resize",rs);rs();
+    let t0=performance.now();
+    (function loop(){
+      requestAnimationFrame(loop);
+      const t=(performance.now()-t0)/1000;
+      coin.rotation.y=t*1.2;coin.position.y=2.6+Math.sin(t*2)*.2;
+      cam.position.set(Math.sin(t*.2)*4,3.2,6);cam.lookAt(0,4,-12);
+      R.render(sc,cam);
+    })();
+  }catch(e){console.warn("3D-Hintergrund nicht verfügbar:",e)}
+})();
+
+render();
+if(!S.nm)toast("Tipp: Namen und Admin legst du am Spielstart in der Welt fest (👤)");
+lobbyJoin();
+</script>
+</body>
+</html>
