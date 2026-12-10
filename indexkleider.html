@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiefsee-Zocker · Ankleidezimmer</title>
+<style>
+:root{--fg:#eaf6ff;--ac:#ffc83d;box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#1a1030;color:var(--fg);font:15px system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
+#top{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{background:#000a;padding:6px 10px;border-radius:14px;font-weight:600}
+#pan{position:fixed;z-index:2;left:0;right:0;bottom:0;max-height:52%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#10283def;border-radius:18px 18px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 80px)}
+@media(min-width:800px){#pan{left:auto;top:0;width:430px;max-height:none;border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 48px)}}
+button{font:inherit;color:#fff;background:#1d6fa5;border:0;border-radius:12px;padding:9px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.b,.b{background:var(--ac);color:#222;font-weight:700}
+.sw{width:36px;height:36px;border-radius:50%;border:2px solid #fff;padding:0}
+.sw.on{outline:3px solid var(--ac)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #fff2}
+.g{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+h3,h4{margin:6px 0 8px}small{opacity:.75}
+#back{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:14px 26px;font-size:17px;box-shadow:0 4px 14px #0008}
+@media(min-width:800px){#back{left:calc(50% - 215px)}}
+#t{z-index:90;position:fixed;left:50%;top:18%;transform:translate(-50%);background:#000d;padding:8px 14px;border-radius:12px;display:none;pointer-events:none;text-align:center;max-width:80%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><span class="pill">👗 Ankleidezimmer</span><span class="pill">🟡 <span id="hs"></span></span><span class="pill">⭐ Lv <span id="hl"></span></span><span class="pill" id="hn"></span></div>
+<div id="pan"></div>
+<button id="back" class="b" onclick="back()">↩ Zurück zur Welt</button>
+<div id="t"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const $=e=>document.getElementById(e);
+let S={nm:"",sc:0,own:{},eq:{},sko:{},lvl:1,w:0,cs:{b:16742938,h:16765606,t:8947848,hat:0}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("tz1")||"{}"))}catch{}
+S.cs=Object.assign({b:16742938,h:16765606,t:8947848,hat:0,sk:0},S.cs||{});
+S.sc=S.sc||0;S.own=S.own||{};S.eq=S.eq||{};S.sko=S.sko||{};
+if((S.cs.sk|0)>0)S.sko[S.cs.sk]=1;
+const KEYS=["cs","sc","own","eq","sko"];
+function save(){try{const c=JSON.parse(localStorage.getItem("tz1")||"{}");KEYS.forEach(k=>c[k]=S[k]);localStorage.setItem("tz1",JSON.stringify(c))}catch{}}
+let tt;function toast(e){const t=$("t");t.textContent=e;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200)}
+function back(){let f=S.ret;if(typeof f!="string"||!/^index[a-z0-9]+\.html$/.test(f))f="indexwelt"+(((S.w|0)%7)+1)+".html";save();location.href=f}
+
+/* ===== Daten (aus den Welten übernommen) ===== */
+const CC=[16742938,2785279,15087942,3066993,11561712,2236962,16765501],SK=[16765606,15250570,13010498,9262372,5913122],TKC=[8947848,16765501,2785279,15087942,3066993];
+const HATS=["Keine","🧢 Mütze","👑 Krone","⛑ Helm"];
+const SKINS=[{n:"Standard",lv:1,price:0},{n:"🏃 Läufer (schneller laufen)",lv:5,price:40},{n:"🥽 Visor (schneller schwimmen)",lv:10,price:90},{n:"🔮 Tauchkugel (schneller sinken)",lv:15,price:160}];
+const ITEMS={hut:["👒 Ruffys Strohhut",150,"hat","ruffy_strohhut.glb",.85],feu:["🔥 Feuerfrucht (Rücken)",120,"back","mera_mera_no_mi_feuerfrucht.glb",.5],gum:["🍈 Gum-Gum-Frucht (Rücken)",200,"back","gum_gum_frucht.glb",.5]};
+const HATGLB={1:"kopfbedeckung_muetze",2:"kopfbedeckung_krone",3:"kopfbedeckung_taucherhelm"};
+const hx=e=>"#"+e.toString(16).padStart(6,"0");
+
+/* ===== 3D: Taucher-Vorschau ===== */
+let ok3d=false,pg,pgB,pgH,pgT,hatM=null,F=null,sceneReady=false;
+const L={body:null,run:null,visor:null,ball:null,hat:{}};
+const gx={hat:null,back:null};
+let SKG=null;const SKO=new Map;
+function skinGeo(e){return SKG||(SKG=[null,[new THREE.BoxGeometry(.7,1,.7),new THREE.BoxGeometry(.52,.52,.52),new THREE.BoxGeometry(.3,.8,.3)],[new THREE.SphereGeometry(.5,14,14),new THREE.SphereGeometry(.36,12,12),new THREE.SphereGeometry(.28,10,10)],[new THREE.ConeGeometry(.45,1.1,10),new THREE.ConeGeometry(.3,.5,10),new THREE.CylinderGeometry(.08,.26,.9,8)]]),SKG[e]}
+function skinSet(e,t,n,o){SKO.has(e)||SKO.set(e,[e.geometry,t.geometry,n.geometry]);const i=o?skinGeo(o):SKO.get(e);e.geometry=i[0];t.geometry=i[1];n.geometry=i[2]}
+const M=(e,t)=>new THREE.MeshStandardMaterial(Object.assign({color:e},t||{}));
+function fit(e,t,n){const o=new THREE.Box3().setFromObject(e),s=o.getSize(new THREE.Vector3),i=o.getCenter(new THREE.Vector3),a=new THREE.Group;e.position.set(-i.x,-o.min.y,-i.z);a.add(e);a.scale.setScalar(t/Math.max(n?Math.max(s.x,s.z):s.y,.001));return a}
+function glow(e){e.traverse(t=>{t.isMesh&&t.material&&(t.material=t.material.clone(),t.material.emissive&&t.material.emissive.setHex(9062912))})}
+function refresh(){ // entspricht cApply() + Kosmetik-Teil der Welten
+  if(!ok3d)return;
+  const e=S.cs;
+  pgB.material.color.setHex(e.b);pgH.material.color.setHex(e.h);pgT.material.color.setHex(e.t);
+  e.sk|0&&(S.lvl||1)<SKINS[e.sk|0].lv&&(e.sk=0);
+  skinSet(pgB,pgH,pgT,e.sk|0);
+  hatM&&(pg.remove(hatM),hatM=null);
+  const t=[null,new THREE.ConeGeometry(.3,.5,12),new THREE.CylinderGeometry(.28,.2,.3,8),new THREE.SphereGeometry(.36,12,12,0,Math.PI*2,0,Math.PI/2)][e.hat|0];
+  t&&(hatM=new THREE.Mesh(t,M([0,e.b,16765501,13421772][e.hat|0])),hatM.position.y=[0,1.15,1.1,.78][e.hat|0],pg.add(hatM));
+  const sk=e.sk|0,b=sk==0||sk==2?L.body:sk==1?L.run:L.ball;
+  [pgB,pgH,pgT].forEach(o=>o.scale.setScalar(b?.001:1));
+  [L.body,L.run,L.visor,L.ball].forEach(o=>{o&&(o.visible=false)});
+  b&&(b.visible=true);sk==2&&L.visor&&(L.visor.visible=true);
+  F&&(pg.remove(F),F=null);
+  const n=L.hat[e.hat|0];n&&!(S.eq&&S.eq.hat)&&(F=n.clone(),pg.add(F));
+  hatM&&(hatM.visible=!F&&!(S.eq&&S.eq.hat));
+  ["hat","back"].forEach(k=>{
+    const id=S.eq[k];
+    if(gx[k]&&gx[k].k!=id){pg.remove(gx[k].o);gx[k]=null}
+    if(id&&!gx[k]){
+      const n=ITEMS[id],o=gx[k]={k:id,o:new THREE.Group};
+      o.o.add(fallback(id));pg.add(o.o);
+      if(THREE.GLTFLoader)new THREE.GLTFLoader().load(n[3],s=>{
+        const i=new THREE.Box3().setFromObject(s.scene).getSize(new THREE.Vector3);
+        if(!(i.x>0&&i.y>0))return;
+        const a=fit(s.scene,n[4],1);
+        k=="hat"?a.position.y=.95:(a.position.set(0,.3,-.45),a.rotation.y=Math.PI);
+        gx[k]==o&&(o.o.children.slice().forEach(f=>o.o.remove(f)),o.o.add(a));
+      },0,()=>{});
+    }
+  });
+}
+function fallback(e){
+  const t=new THREE.Group,n=(o,s,i)=>{const a=new THREE.Mesh(o,new THREE.MeshBasicMaterial({color:s}));a.position.y=i||0;t.add(a)};
+  return e=="hut"?(n(new THREE.CylinderGeometry(.58,.58,.04,24),15253578,0),n(new THREE.CylinderGeometry(.27,.3,.26,20),15253578,.15),n(new THREE.CylinderGeometry(.305,.305,.07,20),13378082,.07),t.position.y=.98):(n(new THREE.SphereGeometry(.24,14,14),e=="feu"?16738816:16732067,0),n(new THREE.CylinderGeometry(.03,.03,.15,6),3837754,.26),t.position.set(0,.3,-.45)),t;
+}
+function init3d(){
+  try{
+    if(typeof THREE=="undefined")return;
+    const cv=$("c"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+    R.setPixelRatio(Math.min(devicePixelRatio,2));
+    const sc=new THREE.Scene();sc.background=new THREE.Color(0x1a1030);sc.fog=new THREE.FogExp2(0x1a1030,.03);
+    const cam=new THREE.PerspectiveCamera(45,1,.1,100);
+    sc.add(new THREE.AmbientLight(0xffffff,.85));
+    const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,6);sc.add(dl);
+    const pl=new THREE.PointLight(0xff66cc,.8,30);pl.position.set(-4,3,3);sc.add(pl);
+    const fl=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,.2,40),new THREE.MeshStandardMaterial({color:0x3a2a60,metalness:.4,roughness:.4}));
+    fl.position.y=-.62;sc.add(fl);
+    const wall=new THREE.Mesh(new THREE.CylinderGeometry(14,14,12,32,1,true),new THREE.MeshStandardMaterial({color:0x2a1a4a,side:THREE.BackSide}));
+    wall.position.y=4;sc.add(wall);
+    pg=new THREE.Group;
+    pgB=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1,12),M(16742938));
+    pgH=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),M(16765606));pgH.position.y=.7;
+    pgT=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.8,10),M(8947848));pgT.position.set(0,.1,-.4);
+    pg.add(pgB,pgH,pgT);sc.add(pg);
+    ok3d=true;
+    if(THREE.GLTFLoader){
+      const C=new THREE.GLTFLoader;
+      C.load("taucher_skin_standard.glb",e=>{const t=fit(e.scene,1.5);t.position.y=-.5;L.body=t;pg.add(t);refresh()},0,()=>{});
+      C.load("taucher_skin_standard.glb",e=>{glow(e.scene);const t=fit(e.scene,1.5);t.position.y=-.5;L.run=t;pg.add(t);refresh()},0,()=>{});
+      C.load("futuristisches_visor_gadget.glb",e=>{const t=fit(e.scene,.55,1);t.position.set(0,.72,.14);L.visor=t;pg.add(t);refresh()},0,()=>{});
+      C.load("scifi_kugelroboter.glb",e=>{const t=fit(e.scene,1.7);t.position.y=-.55;L.ball=t;pg.add(t);refresh()},0,()=>{});
+      Object.keys(HATGLB).forEach(k=>C.load(HATGLB[k]+".glb",e=>{const t=fit(e.scene,.75,1);t.position.y=.95;L.hat[k]=t;refresh()},0,()=>{}));
+    }
+    refresh();
+    let yaw=.4,drag=false,lx=0,auto=true,idle=0;
+    cv.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;auto=false;cv.setPointerCapture(e.pointerId)});
+    cv.addEventListener("pointermove",e=>{if(drag){yaw+=(e.clientX-lx)*.01;lx=e.clientX}});
+    ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,()=>{drag=false;idle=performance.now()}));
+    const rs=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+    addEventListener("resize",rs);rs();
+    let last=performance.now();
+    (function loop(){
+      requestAnimationFrame(loop);
+      const n=performance.now(),d=Math.min(.1,(n-last)/1e3);last=n;
+      !auto&&!drag&&n-idle>2500&&(auto=true);
+      auto&&(yaw+=d*.6);
+      pg.rotation.y=yaw;
+      const wide=innerWidth>=800;
+      const sh=wide?-1.2:0;
+      cam.position.set(sh,1.6,wide?4.6:5.6);cam.lookAt(sh,wide?.3:-.1+.9,0);
+      if(!wide){cam.lookAt(0,.7,0)}
+      R.render(sc,cam);
+    })();
+  }catch(e){console.warn("3D nicht verfügbar:",e);ok3d=false}
+}
+
+/* ===== Aktionen ===== */
+function setC(k,v){S.cs[k]=v;refresh();save();render()}
+function setHat(v){S.cs.hat=v;refresh();save();render()}
+function setSkin(t){
+  if(t>0&&!S.sko[t])return toast("Diesen Skin gibt es unten im Shop (🟡 + Level)");
+  if((S.lvl||1)<SKINS[t].lv)return toast("Skin ab Level "+SKINS[t].lv);
+  S.cs.sk=t;refresh();save();render();
+}
+function buySkin(t){
+  const s=SKINS[t];if(S.sko[t])return;
+  if((S.lvl||1)<s.lv)return toast("Level "+s.lv+" benötigt");
+  if(S.sc<s.price)return toast("Zu wenig Shop-Münzen");
+  S.sc-=s.price;S.sko[t]=1;setSkin(t);
+}
+function equip(id,on){const k=ITEMS[id][2];S.eq[k]=on?id:null;refresh();save();render()}
+function buyItem(id){
+  if(S.own[id])return;
+  if(S.sc<ITEMS[id][1])return toast("Zu wenig Shop-Münzen");
+  S.sc-=ITEMS[id][1];S.own[id]=1;save();equip(id,1);
+}
+
+/* ===== Oberfläche ===== */
+const sw=(k,arr)=>arr.map(n=>'<button class="sw'+(S.cs[k]==n?" on":"")+'" onclick="setC(\''+k+'\','+n+')" style="background:'+hx(n)+'"></button>').join(" ");
+function render(){
+  $("hs").textContent=S.sc;$("hl").textContent=S.lvl||1;$("hn").textContent="👤 "+(S.nm||"Taucher");
+  const lv=S.lvl||1;
+  let h="<h3>🤿 Anzug & Farben</h3><p>Anzug<br>"+sw("b",CC)+"</p><p>Haut<br>"+sw("h",SK)+"</p><p>Sauerstofftank<br>"+sw("t",TKC)+"</p>";
+  h+="<h4>🎭 Skin</h4>"+SKINS.map((s,i)=>{
+    const cur=(S.cs.sk|0)==i;
+    let btn;
+    if(i==0||S.sko[i])btn='<button class="'+(cur?"b":"")+'" onclick="setSkin('+(cur&&i?0:i)+')">'+(cur?(i?"Ablegen":"Aktiv"):"Anlegen")+"</button>";
+    else if(lv<s.lv)btn='<button disabled>🔒 Lv '+s.lv+"</button>";
+    else btn='<button '+(S.sc<s.price?"disabled":"")+' onclick="buySkin('+i+')">'+s.price+" 🟡</button>";
+    return '<div class="r"><span>'+s.n+"<br><small>Level "+s.lv+"</small></span>"+btn+"</div>";
+  }).join("");
+  h+="<h4>🎩 Kopfschmuck</h4><div class=\"g\">"+HATS.map((n,i)=>'<button class="'+((S.cs.hat|0)==i?"b":"")+'" onclick="setHat('+i+')">'+n+"</button>").join("")+"</div>";
+  h+="<h4>🛍 Kosmetik-Shop</h4><small>Münzen gibt es durch Level-Aufstieg, Kills und den Index in den Welten.</small>"+Object.keys(ITEMS).map(id=>{
+    const it=ITEMS[id],eq=S.eq[it[2]]==id;
+    return '<div class="r"><span>'+it[0]+"</span>"+(S.own[id]?'<button class="'+(eq?"b":"")+'" onclick="equip(\''+id+"',"+(eq?0:1)+')">'+(eq?"Ablegen":"Anlegen")+"</button>":'<button '+(S.sc<it[1]?"disabled":"")+' onclick="buyItem(\''+id+'\')">'+it[1]+" 🟡</button>")+"</div>";
+  }).join("");
+  h+="<p><small>Tipp: Ziehe über die Vorschau, um deinen Taucher zu drehen.</small></p>";
+  const p=$("pan"),st=p.scrollTop;p.innerHTML=h;p.scrollTop=st;
+}
+init3d();
+render();
+</script>
+</body>
+</html>
