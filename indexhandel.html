@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tiefsee-Zocker · Handelshalle</title>
-<style>
+  <head>
+    <script src="tz-storage.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Tiefsee-Zocker – Handel. Erkunde die Spielwelt, sammle und entwickle deinen Charakter.">
+    <title>Tiefsee-Zocker · Handelshalle</title>
+    <style>
 :root{--fg:#eaf6ff;--ac:#ffc83d;box-sizing:border-box}
 html,body{height:100%;margin:0;background:#0b1b2b;color:var(--fg);font:15px system-ui,sans-serif}
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:0}
@@ -33,25 +35,38 @@ input.t{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;color:#000;ba
 #t{z-index:90;position:fixed;left:50%;top:18%;transform:translate(-50%);background:#000d;padding:8px 14px;border-radius:12px;display:none;pointer-events:none;text-align:center;max-width:80%}
 #lbs{position:fixed;top:2px;right:6px;font:11px sans-serif;color:#fff;background:#0008;padding:2px 6px;border-radius:8px;z-index:9;pointer-events:none}
 </style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<div id="lbs"></div>
-<div id="ui"><div class="wrap">
-  <div id="hud">
-    <span class="pill">💵 $<span id="hm"></span></span>
-    <span class="pill">🪙 <span id="hc"></span></span>
-    <span class="pill">🟡 <span id="hs"></span></span>
-    <span class="pill" id="hn"></span>
+  </head>
+  <body>
+    <canvas id="c">
+    </canvas>
+    <div id="lbs">
+    </div>
+    <div id="ui">
+      <div class="wrap">
+        <div id="hud">
+          <span class="pill">💵 $<span id="hm">
+          </span>
+        </span>
+        <span class="pill">🪙 <span id="hc">
+        </span>
+      </span>
+      <span class="pill">🟡 <span id="hs">
+      </span>
+    </span>
+    <span class="pill" id="hn">
+    </span>
     <span class="pill adm" id="ha" style="display:none">👑 Admin</span>
   </div>
   <h3 style="margin:2px 4px 8px">🏛 Handelshalle</h3>
-  <div id="tabs"></div>
-  <div id="panel"></div>
-</div></div>
+  <div id="tabs">
+  </div>
+  <div id="panel">
+  </div>
+</div>
+</div>
 <button id="back" class="b" onclick="back()">↩ Zurück zur Welt</button>
-<div id="t"></div>
-
+<div id="t">
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -60,17 +75,17 @@ const $=e=>document.getElementById(e),fmt=e=>Math.floor(e).toLocaleString("de-DE
 const esc=e=>String(e).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WM=[1,10,100,1e3,1e4,1e5,1e6];
 let S={money:0,chips:0,u:[0,0,0,0,0],coin:0,bot:null,nm:"",adm:0,sc:0,own:{},eq:{},w:0,trOut:null};
-try{Object.assign(S,JSON.parse(localStorage.getItem("tz1")||"{}"))}catch{}
+try{Object.assign(S,TZStorage.load())}catch{}
 if(!Array.isArray(S.u))S.u=[0,0,0,0,0];while(S.u.length<5)S.u.push(0);
 S.own=S.own||{};S.eq=S.eq||{};S.sc=S.sc||0;S.coin=+S.coin||0;S.money=+S.money||0;S.chips=+S.chips||0;
 const KEYS=["money","chips","coin","bot","sc","own","eq","trOut","mk"];
 function save(){
   try{
-    const cur=JSON.parse(localStorage.getItem("tz1")||"{}");
+    const cur=TZStorage.load();
     KEYS.forEach(k=>{cur[k]=S[k]});
     if(!Array.isArray(cur.u))cur.u=[0,0,0,0,0];
     cur.u[4]=S.u[4];
-    localStorage.setItem("tz1",JSON.stringify(cur));
+    TZStorage.save(cur);
   }catch{}
 }
 let tt;function toast(e){const t=$("t");t.textContent=e;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200)}
