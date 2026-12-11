@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tiefsee-Zocker · Ankleidezimmer</title>
-<style>
+  <head>
+    <script src="tz-storage.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Tiefsee-Zocker – Kleider. Erkunde die Spielwelt, sammle und entwickle deinen Charakter.">
+    <title>Tiefsee-Zocker · Ankleidezimmer</title>
+    <style>
 :root{--fg:#eaf6ff;--ac:#ffc83d;box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#1a1030;color:var(--fg);font:15px system-ui,sans-serif}
 #c{position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none}
@@ -24,31 +26,45 @@ h3,h4{margin:6px 0 8px}small{opacity:.75}
 @media(min-width:800px){#back{left:calc(50% - 215px)}}
 #t{z-index:90;position:fixed;left:50%;top:18%;transform:translate(-50%);background:#000d;padding:8px 14px;border-radius:12px;display:none;pointer-events:none;text-align:center;max-width:80%}
 </style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<div id="top"><span class="pill">👗 Ankleidezimmer</span><span class="pill">🟡 <span id="hs"></span></span><span class="pill">⭐ Lv <span id="hl"></span></span><span class="pill" id="hn"></span></div>
-<div id="pan"></div>
+  </head>
+  <body>
+    <canvas id="c">
+    </canvas>
+    <div id="top">
+      <span class="pill">👗 Ankleidezimmer</span>
+      <span class="pill">🟡 <span id="hs">
+      </span>
+    </span>
+    <span class="pill">⭐ Lv <span id="hl">
+    </span>
+  </span>
+  <span class="pill" id="hn">
+  </span>
+</div>
+<div id="pan">
+</div>
 <button id="back" class="b" onclick="back()">↩ Zurück zur Welt</button>
-<div id="t"></div>
+<div id="t">
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="tz-diver.js"></script>
 <script>
 const $=e=>document.getElementById(e);
 let S={nm:"",sc:0,own:{},eq:{},sko:{},lvl:1,w:0,cs:{b:16742938,h:16765606,t:8947848,hat:0}};
-try{Object.assign(S,JSON.parse(localStorage.getItem("tz1")||"{}"))}catch{}
+try{Object.assign(S,TZStorage.load())}catch{}
 S.cs=Object.assign({b:16742938,h:16765606,t:8947848,hat:0,sk:0},S.cs||{});
 S.sc=S.sc||0;S.own=S.own||{};S.eq=S.eq||{};S.sko=S.sko||{};
 if((S.cs.sk|0)>0)S.sko[S.cs.sk]=1;
 const KEYS=["cs","sc","own","eq","sko"];
-function save(){try{const c=JSON.parse(localStorage.getItem("tz1")||"{}");KEYS.forEach(k=>c[k]=S[k]);localStorage.setItem("tz1",JSON.stringify(c))}catch{}}
+function save(){try{const c=TZStorage.load();KEYS.forEach(k=>c[k]=S[k]);TZStorage.save(c)}catch{}}
 let tt;function toast(e){const t=$("t");t.textContent=e;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200)}
 function back(){let f=S.ret;if(typeof f!="string"||!/^index[a-z0-9]+\.html$/.test(f))f="indexwelt"+(((S.w|0)%7)+1)+".html";save();location.href=f}
 
 /* ===== Daten (aus den Welten übernommen) ===== */
 const CC=[16742938,2785279,15087942,3066993,11561712,2236962,16765501],SK=[16765606,15250570,13010498,9262372,5913122],TKC=[8947848,16765501,2785279,15087942,3066993];
 const HATS=["Keine","🧢 Mütze","👑 Krone","⛑ Helm"];
-const SKINS=[{n:"Standard",lv:1,price:0},{n:"🏃 Läufer (schneller laufen)",lv:5,price:40},{n:"🥽 Visor (schneller schwimmen)",lv:10,price:90},{n:"🔮 Tauchkugel (schneller sinken)",lv:15,price:160}];
+const SKINS=[{n:"🤿 Tiefsee-Taucher",lv:1,price:0},{n:"🏃 Läufer (schneller laufen)",lv:5,price:40},{n:"🥽 Visor (schneller schwimmen)",lv:10,price:90},{n:"🔮 Tauchkugel (schneller sinken)",lv:15,price:160}];
 const ITEMS={hut:["👒 Ruffys Strohhut",150,"hat","ruffy_strohhut.glb",.85],feu:["🔥 Feuerfrucht (Rücken)",120,"back","mera_mera_no_mi_feuerfrucht.glb",.5],gum:["🍈 Gum-Gum-Frucht (Rücken)",200,"back","gum_gum_frucht.glb",.5]};
 const HATGLB={1:"kopfbedeckung_muetze",2:"kopfbedeckung_krone",3:"kopfbedeckung_taucherhelm"};
 const hx=e=>"#"+e.toString(16).padStart(6,"0");
@@ -57,7 +73,7 @@ const hx=e=>"#"+e.toString(16).padStart(6,"0");
 let ok3d=false,pg,pgB,pgH,pgT,hatM=null,F=null,sceneReady=false;
 const L={body:null,run:null,visor:null,ball:null,hat:{}};
 const gx={hat:null,back:null};
-let SKG=null;const SKO=new Map;
+let SKG=null,diverRig=null;const SKO=new Map;
 function skinGeo(e){return SKG||(SKG=[null,[new THREE.BoxGeometry(.7,1,.7),new THREE.BoxGeometry(.52,.52,.52),new THREE.BoxGeometry(.3,.8,.3)],[new THREE.SphereGeometry(.5,14,14),new THREE.SphereGeometry(.36,12,12),new THREE.SphereGeometry(.28,10,10)],[new THREE.ConeGeometry(.45,1.1,10),new THREE.ConeGeometry(.3,.5,10),new THREE.CylinderGeometry(.08,.26,.9,8)]]),SKG[e]}
 function skinSet(e,t,n,o){SKO.has(e)||SKO.set(e,[e.geometry,t.geometry,n.geometry]);const i=o?skinGeo(o):SKO.get(e);e.geometry=i[0];t.geometry=i[1];n.geometry=i[2]}
 const M=(e,t)=>new THREE.MeshStandardMaterial(Object.assign({color:e},t||{}));
@@ -72,8 +88,8 @@ function refresh(){ // entspricht cApply() + Kosmetik-Teil der Welten
   hatM&&(pg.remove(hatM),hatM=null);
   const t=[null,new THREE.ConeGeometry(.3,.5,12),new THREE.CylinderGeometry(.28,.2,.3,8),new THREE.SphereGeometry(.36,12,12,0,Math.PI*2,0,Math.PI/2)][e.hat|0];
   t&&(hatM=new THREE.Mesh(t,M([0,e.b,16765501,13421772][e.hat|0])),hatM.position.y=[0,1.15,1.1,.78][e.hat|0],pg.add(hatM));
-  const sk=e.sk|0,b=sk==0||sk==2?L.body:sk==1?L.run:L.ball;
-  [pgB,pgH,pgT].forEach(o=>o.scale.setScalar(b?.001:1));
+  const sk=e.sk|0,b=sk==0||sk==2?L.body:sk==1?L.run:L.ball;diverRig&&diverRig.setSkinEnabled(sk===0);
+  [pgB,pgH,pgT].forEach(o=>o.scale.setScalar(sk===0||b?.001:1));
   [L.body,L.run,L.visor,L.ball].forEach(o=>{o&&(o.visible=false)});
   b&&(b.visible=true);sk==2&&L.visor&&(L.visor.visible=true);
   F&&(pg.remove(F),F=null);
@@ -117,12 +133,10 @@ function init3d(){
     pgB=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1,12),M(16742938));
     pgH=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),M(16765606));pgH.position.y=.7;
     pgT=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.8,10),M(8947848));pgT.position.set(0,.1,-.4);
-    pg.add(pgB,pgH,pgT);sc.add(pg);
+    pg.add(pgB,pgH,pgT);sc.add(pg);diverRig=TzDiver.create(THREE);pg.add(diverRig.root);
     ok3d=true;
     if(THREE.GLTFLoader){
       const C=new THREE.GLTFLoader;
-      C.load("taucher_skin_standard.glb",e=>{const t=fit(e.scene,1.5);t.position.y=-.5;L.body=t;pg.add(t);refresh()},0,()=>{});
-      C.load("taucher_skin_standard.glb",e=>{glow(e.scene);const t=fit(e.scene,1.5);t.position.y=-.5;L.run=t;pg.add(t);refresh()},0,()=>{});
       C.load("futuristisches_visor_gadget.glb",e=>{const t=fit(e.scene,.55,1);t.position.set(0,.72,.14);L.visor=t;pg.add(t);refresh()},0,()=>{});
       C.load("scifi_kugelroboter.glb",e=>{const t=fit(e.scene,1.7);t.position.y=-.55;L.ball=t;pg.add(t);refresh()},0,()=>{});
       Object.keys(HATGLB).forEach(k=>C.load(HATGLB[k]+".glb",e=>{const t=fit(e.scene,.75,1);t.position.y=.95;L.hat[k]=t;refresh()},0,()=>{}));
@@ -141,8 +155,9 @@ function init3d(){
       !auto&&!drag&&n-idle>2500&&(auto=true);
       auto&&(yaw+=d*.6);
       pg.rotation.y=yaw;
+      diverRig&&diverRig.update(d,0,0,true);
       const wide=innerWidth>=800;
-      const sh=wide?-1.2:0;
+      const sh=wide?1.2:0;
       cam.position.set(sh,1.6,wide?4.6:5.6);cam.lookAt(sh,wide?.3:-.1+.9,0);
       if(!wide){cam.lookAt(0,.7,0)}
       R.render(sc,cam);
