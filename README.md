@@ -10,7 +10,7 @@ Zum lokalen Testen im Ordner dieser Dateien einen HTTP-Server starten, zum Beisp
 python3 -m http.server 8000
 ```
 
-Dann im Browser `http://localhost:8000/indexarena.html` öffnen. Ein HTTP-Server ist für GLB-Modelle und Browser-Speicher zuverlässiger als das Öffnen über `file://`.
+Dann im Browser `http://localhost:8000/` öffnen. Die Startseite führt zur Arena auf der Vulkaninsel; alternativ kannst du `http://localhost:8000/indexarena.html` direkt öffnen. Ein HTTP-Server ist für GLB-Modelle und Browser-Speicher zuverlässiger als das Öffnen über `file://`.
 
 ## Änderungen in dieser Fassung
 
@@ -20,14 +20,14 @@ Dann im Browser `http://localhost:8000/indexarena.html` öffnen. Ein HTTP-Server
 - Die Taucher-GLB `taucher_skin_standard.glb` und die übrigen vorhandenen GLB-Modelle bleiben im Repository erhalten. Die Spielseiten können je nach geladenem Avatar zusätzlich prozedurale Fallbacks verwenden.
 - Welt-/Bereichstitel wurden eindeutiger gesetzt, HTML-Seiten ohne Beschreibung erhielten eine Meta-Beschreibung, und die Sperre gegen Vergrößern im mobilen Viewport wurde entfernt.
 - Skin 0 verwendet nun auf Arena, Welt 1–7 und in der Garderobe den prozeduralen Trailer-Taucher mit Laufzyklus; alternative Skins bleiben erhalten.
-- `indexarena.html` lädt `insel_pazifikgruppe.glb` und startet auf der Vulkan-Hauptinsel. Insel 2 hat das Casino, Insel 3 die Schatzsuche, Insel 4 das Angeln und Inseln 5–6 die beiden Minispiele. Handelshalle und Ankleidezimmer liegen auf Inseln 7 und 9. Das Schlüsselportal bleibt unter Wasser; die Kampfarenen sind weiter über das Arena-Portal erreichbar.
+- `indexarena.html` lädt `insel_pazifikgruppe.glb` und startet auf der Vulkan-Hauptinsel. Der Insel-Hub ist ab Spielstart offen. Insel 2 hat das Casino, Insel 3 die Schatzsuche, Insel 4 das Angeln und Inseln 5–6 die beiden Minispiele. Handelshalle und Ankleidezimmer liegen auf Inseln 7 und 9. Das Schlüsselportal bleibt unter Wasser. Die Kampfzonen bleiben wie bisher freischaltungspflichtig.
 - Die Tauch-, Sauerstoff- und Chiplogik bleibt erhalten. Wasserzonen werden anhand der Inselumrisse zwischen den Inseln erkannt; Chips werden außerhalb dieser Landbereiche im Wasser platziert. Die Ozeanoberfläche verschwindet beim Abtauchen. Bei einem Ladefehler bleibt das bisherige Tauchbecken als Rückfall verfügbar.
 
 ## Geprüft
 
 - Die vier Inline-Skripte der Arena und die gemeinsamen Helfer bestehen den JavaScript-Syntaxcheck.
-- Chromium-Smoke-Test mit isoliertem Testspielstand: Start in Zone 0 bei `x = -2,8` und `z = 0`; die Insel-GLB wurde geladen und war mit HTTP 200 erreichbar.
-- Alle fünf Aktivitätszugänge wurden an ihren Inselpositionen sichtbar. Das Schlüsselportal liegt bei `y = -54` unter Wasser. Während des Tests wurden keine Laufzeit- oder Ressourcenfehler erfasst; kein Minispiel wurde gestartet.
+- Chromium-Smoke-Test mit frischem Spielstand ohne Arena-Freischaltung: `index.html` führt zur Arena. Der Start erfolgt in Zone 0 bei `x = -2,8` und `z = 0`; die Insel-GLB wird geladen und antwortet mit HTTP 200.
+- Alle fünf Aktivitätszugänge wurden an ihren Inselpositionen sichtbar. Ein Eintritt in eine Kampfzone blieb ohne Freischaltung gesperrt. Während des Tests wurden keine Laufzeit- oder Ressourcenfehler erfasst; kein Minispiel wurde gestartet.
 
 ## Bewusste Grenzen
 
