@@ -2,9 +2,9 @@
 (function () {
   "use strict";
 
-  const SCALE = 0.12;
+  const SCALE = 0.30;
   const LIMIT = 29;
-  const START = { x: -6.3, z: -4.2 };
+  const START = { x: -10.5, z: 4.5 };
 
   function create(options) {
     const { THREE, scene, water, walls, floor, bar, player, chips } = options;
