@@ -28,6 +28,6 @@ Die Inselgruppe ist im Spielmaßstab 0,60 angelegt. Casino, Schatzsuche, Angeln 
 
 Auf dem Handy: links mit dem Joystick bewegen, rechts die Kamera drehen, mit ⬆/⬇ auftauchen oder abtauchen. Am Computer: WASD/Pfeiltasten bewegen, Maus ziehen dreht die Kamera, Leertaste taucht auf und Shift taucht ab.
 
-## Branch-Umfang
+## GitHub-Veröffentlichung
 
-Diese bereinigte Fassung wird ausschließlich auf dem bestehenden Feature-Branch gepflegt. `main` und die Live-Seite werden durch diese Änderung nicht verändert; es wird nichts veröffentlicht.
+GitHub Pages veröffentlicht dieses Projekt aus dem Stammverzeichnis von `main`. Änderungen, die nach `main` übernommen werden, können daher die Live-Seite aktualisieren.
