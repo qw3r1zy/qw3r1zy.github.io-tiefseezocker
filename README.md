@@ -1,34 +1,30 @@
-# Tiefsee-Zocker – Pazifik-Inselgruppe
+# Tiefsee-Zocker – Einzeldatei-Spielversion
 
-## Benutzung
+## Starten
 
-Alle HTML-Dateien, `tz-storage.js`, `tz-diver.js` und die benötigten GLB-Dateien müssen gemeinsam im selben Ordner liegen. Nicht nur eine einzelne HTML-Datei herauskopieren: Die Seiten laden den gemeinsamen Speicherhelfer und den Taucherhelfer relativ aus demselben Ordner.
+Die gebündelte Spielversion ist **`Tiefseezocker_Einzeldatei.html`**. Sie enthält Arena, Welten und Sonderseiten; die älteren `index*.html`-Dateien werden zum Spielen dieser Fassung nicht benötigt.
 
-Zum lokalen Testen im Ordner dieser Dateien einen HTTP-Server starten, zum Beispiel:
+Für die Vulkaninsel müssen diese beiden Dateien im selben Ordner wie die HTML-Datei liegen:
+
+- `tz-island-world.js` – Insel-, Kollisions-, Wasser- und Chipplatzierungs-Helper
+- `insel_pazifikgruppe.glb` – Vulkaninselgruppe
+
+Weitere vorhandene GLB-Modelle bleiben ebenfalls separat und liefern je nach Seite optionale Figuren-/Ausrüstungs- und Fruchtmodelle, unter anderem `taucher_skin_standard.glb`, `futuristisches_visor_gadget.glb`, `ruffy_strohhut.glb`, `gum_gum_frucht.glb`, `mera_mera_no_mi_feuerfrucht.glb` und `scifi_kugelroboter.glb`. Sie sind nicht in die HTML-Datei eingebettet. Der Speicher- und Taucher-Code wird dagegen bereits in die gebündelte HTML-Datei eingebettet. `tz-addon.js` ist für diese Einzeldatei-Version nicht erforderlich.
+
+Die Seite lädt Three.js, den GLTF-Loader und PeerJS von öffentlichen CDNs und benötigt dafür Internetzugang. Für GLB-Modelle und Browserspeicher die Datei am besten über HTTP statt mit `file://` öffnen. Im Projektordner zum Beispiel:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Dann im Browser `http://localhost:8000/` öffnen. Die Startseite führt zur Arena auf der Vulkaninsel; alternativ kannst du `http://localhost:8000/indexarena.html` direkt öffnen. Ein HTTP-Server ist für GLB-Modelle und Browser-Speicher zuverlässiger als das Öffnen über `file://`.
+Danach `http://localhost:8000/Tiefseezocker_Einzeldatei.html` im Browser aufrufen. Der Standardstart ist Welt 1 auf der Vulkaninsel. Die Arena bleibt wie im bestehenden Spiel an die vorhandene Freischaltung gebunden; ist sie freigeschaltet, führt `http://localhost:8000/Tiefseezocker_Einzeldatei.html?page=arena` in den Arena-Hub.
 
-## Änderungen in dieser Fassung
+## Inselwelt und Tauchen
 
-- Gemeinsame defensive Lade-/Speicherfunktionen in `tz-storage.js`; HTML-Seiten rufen sie für den vorhandenen Spielstand `tz1` auf.
-- Vor dem ersten erfolgreichen Speichern pro Seite wird der vorherige Spielstand unter `tz1_backup` als letzte Sicherung aufbewahrt. Bei beschädigtem JSON bleibt der ursprüngliche Inhalt zunächst bestehen; Speicher- und Skript-Ladefehler erhalten eine sichtbare Meldung. Eine Schaltfläche zum Wiederherstellen ist nicht enthalten; bei Bedarf kann der vorherige Stand manuell aus `tz1_backup` nach `tz1` kopiert werden.
-- Die Intervall-Manipulation über einen Worker wurde entfernt. Der Browser verwendet wieder native Timer, die in Hintergrund-Tabs gedrosselt werden. Das kann die Aktualisierung während ein Tab im Hintergrund liegt verändern; normales Offline-Einkommen, sofern von der jeweiligen Seite berechnet, bleibt Aufgabe der Spielseite.
-- Die Taucher-GLB `taucher_skin_standard.glb` und die übrigen vorhandenen GLB-Modelle bleiben im Repository erhalten. Die Spielseiten können je nach geladenem Avatar zusätzlich prozedurale Fallbacks verwenden.
-- Welt-/Bereichstitel wurden eindeutiger gesetzt, HTML-Seiten ohne Beschreibung erhielten eine Meta-Beschreibung, und die Sperre gegen Vergrößern im mobilen Viewport wurde entfernt.
-- Skin 0 verwendet nun auf Arena, Welt 1–7 und in der Garderobe den prozeduralen Trailer-Taucher mit Laufzyklus; alternative Skins bleiben erhalten.
-- `indexarena.html` lädt `insel_pazifikgruppe.glb` und startet auf der Vulkan-Hauptinsel. Der Insel-Hub ist ab Spielstart offen. Insel 2 hat das Casino, Insel 3 die Schatzsuche, Insel 4 das Angeln und Inseln 5–6 die beiden Minispiele. Handelshalle und Ankleidezimmer liegen auf Inseln 7 und 9. Das Schlüsselportal bleibt unter Wasser. Die Kampfzonen bleiben wie bisher freischaltungspflichtig.
-- Die Tauch-, Sauerstoff- und Chiplogik bleibt erhalten. Wasserzonen werden anhand der Inselumrisse zwischen den Inseln erkannt; Chips werden außerhalb dieser Landbereiche im Wasser platziert. Die Ozeanoberfläche verschwindet beim Abtauchen. Bei einem Ladefehler bleibt das bisherige Tauchbecken als Rückfall verfügbar.
+Die Inselgruppe ist im Spielmaßstab 0,60 angelegt. Casino, Schatzsuche, Angeln und beide Minispiele haben getrennte Inselanker. Die größere Wasserfläche reicht bis ungefähr ±58 Einheiten; der feste Meeresboden liegt bei −80. Chips erscheinen im Meer unterhalb der Wasseroberfläche. Zum Sammeln muss der Spieler abtauchen; begrenzte Luft und die ausbaubare Tauchtiefe bleiben Teil des Spiels.
 
-## Geprüft
+Auf dem Handy: links den Joystick bewegen, rechts die Kamera drehen, mit ⬆/⬇ auftauchen oder abtauchen. Am Computer: WASD/Pfeiltasten bewegen, Maus ziehen dreht die Kamera, Leertaste taucht auf und Shift taucht ab.
 
-- Die vier Inline-Skripte der Arena und die gemeinsamen Helfer bestehen den JavaScript-Syntaxcheck.
-- Chromium-Smoke-Test mit frischem Spielstand ohne Arena-Freischaltung: `index.html` führt zur Arena. Der Start erfolgt in Zone 0 bei `x = -2,8` und `z = 0`; die Insel-GLB wird geladen und antwortet mit HTTP 200.
-- Alle fünf Aktivitätszugänge wurden an ihren Inselpositionen sichtbar. Ein Eintritt in eine Kampfzone blieb ohne Freischaltung gesperrt. Während des Tests wurden keine Laufzeit- oder Ressourcenfehler erfasst; kein Minispiel wurde gestartet.
+## Umfang
 
-## Bewusste Grenzen
-
-Das ist ein konservativer Stabilitätsdurchgang, kein vollständiger Umbau des Spiels. Die wiederholte Spiellogik der Weltseiten ist weiterhin überwiegend inline und nicht in ein Konfigurations-/Modulsystem refaktoriert. `localStorage` bleibt geräte- und browsergebunden; es gibt keine Cloud-Synchronisierung. Gleichzeitiges Spielen desselben Spielstands in mehreren Tabs ist weiterhin nicht als konfliktfreier Mehrspieler-Speicher abgesichert. Die GLB-Modelle wurden nicht verkleinert oder visuell verändert. Vor einer Veröffentlichung sollte außerdem ein vollständiger manueller Spieltest mit normalen Spielständen durchgeführt werden.
+Diese Änderung betrifft die gebündelte HTML-Spielversion, den benötigten Insel-Helper und diese Start-Hilfe. Die eigenständigen alten Welt-/Arena-HTML-Quellen und `main` werden dadurch nicht aktualisiert. Diese Fassung wurde für den Feature-Branch vorbereitet und ist nicht veröffentlicht.
