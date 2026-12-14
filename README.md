@@ -1,30 +1,33 @@
 # Tiefsee-Zocker – Einzeldatei-Spielversion
 
+## Projektdateien
+
+- `index.html` ist der Projekteinstieg und leitet zur Spielversion weiter.
+- `Tiefseezocker_Einzeldatei.html` enthält die gebündelten 16 Routen samt Spielprogrammierung.
+- `tz-island-world.js` ist der benötigte Helfer für Insel, Wasser, Kollisionen und Chipplatzierung.
+- `insel_pazifikgruppe.glb` ist das Vulkaninselmodell.
+- Alle vorhandenen `.glb`-Modelle bleiben als separate Dateien im Projekt erhalten; sie werden nicht in die HTML eingebettet.
+
+Die einzelnen alten Welt-/Arena-HTML-Dateien, das alte ZIP-Archiv und nicht mehr benötigte separate Skripte wurden aus diesem Branch entfernt. Der Inhalt von `tz-diver.js` und `tz-storage.js` steckt bereits im Spiel-Bundle; `tz-addon.js` wird von dieser Einzeldatei-Version nicht benötigt.
+
 ## Starten
 
-Die gebündelte Spielversion ist **`Tiefseezocker_Einzeldatei.html`**. Sie enthält Arena, Welten und Sonderseiten; die älteren `index*.html`-Dateien werden zum Spielen dieser Fassung nicht benötigt.
+Für die Insel müssen `tz-island-world.js` und `insel_pazifikgruppe.glb` neben der Spiel-HTML liegen. Die Seite lädt Three.js, den GLTF-Loader und PeerJS über öffentliche CDNs und benötigt Internetzugang. Öffne sie wegen GLB-Modellen und Browser-Speicher am besten über HTTP statt mit `file://`.
 
-Für die Vulkaninsel müssen diese beiden Dateien im selben Ordner wie die HTML-Datei liegen:
-
-- `tz-island-world.js` – Insel-, Kollisions-, Wasser- und Chipplatzierungs-Helper
-- `insel_pazifikgruppe.glb` – Vulkaninselgruppe
-
-Weitere vorhandene GLB-Modelle bleiben ebenfalls separat und liefern je nach Seite optionale Figuren-/Ausrüstungs- und Fruchtmodelle, unter anderem `taucher_skin_standard.glb`, `futuristisches_visor_gadget.glb`, `ruffy_strohhut.glb`, `gum_gum_frucht.glb`, `mera_mera_no_mi_feuerfrucht.glb` und `scifi_kugelroboter.glb`. Sie sind nicht in die HTML-Datei eingebettet. Der Speicher- und Taucher-Code wird dagegen bereits in die gebündelte HTML-Datei eingebettet. `tz-addon.js` ist für diese Einzeldatei-Version nicht erforderlich.
-
-Die Seite lädt Three.js, den GLTF-Loader und PeerJS von öffentlichen CDNs und benötigt dafür Internetzugang. Für GLB-Modelle und Browserspeicher die Datei am besten über HTTP statt mit `file://` öffnen. Im Projektordner zum Beispiel:
+Im Projektordner kannst du zum Beispiel starten mit:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Danach `http://localhost:8000/Tiefseezocker_Einzeldatei.html` im Browser aufrufen. Der Standardstart ist Welt 1 auf der Vulkaninsel. Die Arena bleibt wie im bestehenden Spiel an die vorhandene Freischaltung gebunden; ist sie freigeschaltet, führt `http://localhost:8000/Tiefseezocker_Einzeldatei.html?page=arena` in den Arena-Hub.
+Rufe anschließend `http://localhost:8000/` oder direkt `http://localhost:8000/Tiefseezocker_Einzeldatei.html` auf. Der Standardstart erfolgt auf Welt 1 der Vulkaninsel. Die Arena bleibt an die bestehende Freischaltung gebunden; nach Freischaltung führt `?page=arena` in den Arena-Hub.
 
-## Inselwelt und Tauchen
+## Inselwelt und Steuerung
 
-Die Inselgruppe ist im Spielmaßstab 0,60 angelegt. Casino, Schatzsuche, Angeln und beide Minispiele haben getrennte Inselanker. Die größere Wasserfläche reicht bis ungefähr ±58 Einheiten; der feste Meeresboden liegt bei −80. Chips erscheinen im Meer unterhalb der Wasseroberfläche. Zum Sammeln muss der Spieler abtauchen; begrenzte Luft und die ausbaubare Tauchtiefe bleiben Teil des Spiels.
+Die Inselgruppe ist im Spielmaßstab 0,60 angelegt. Casino, Schatzsuche, Angeln und beide Minispiele haben getrennte Inselanker. Die Wasserfläche reicht ungefähr bis ±58 Einheiten; der feste Meeresboden liegt bei −80. Chips erscheinen unter der Wasseroberfläche und sind innerhalb der ausbaubaren Tauchtiefe erreichbar. Luft und Tauchtiefe bleiben Teil des Spiels.
 
-Auf dem Handy: links den Joystick bewegen, rechts die Kamera drehen, mit ⬆/⬇ auftauchen oder abtauchen. Am Computer: WASD/Pfeiltasten bewegen, Maus ziehen dreht die Kamera, Leertaste taucht auf und Shift taucht ab.
+Auf dem Handy: links mit dem Joystick bewegen, rechts die Kamera drehen, mit ⬆/⬇ auftauchen oder abtauchen. Am Computer: WASD/Pfeiltasten bewegen, Maus ziehen dreht die Kamera, Leertaste taucht auf und Shift taucht ab.
 
-## Umfang
+## Branch-Umfang
 
-Diese Änderung betrifft die gebündelte HTML-Spielversion, den benötigten Insel-Helper und diese Start-Hilfe. Die eigenständigen alten Welt-/Arena-HTML-Quellen und `main` werden dadurch nicht aktualisiert. Diese Fassung wurde für den Feature-Branch vorbereitet und ist nicht veröffentlicht.
+Diese bereinigte Fassung wird ausschließlich auf dem bestehenden Feature-Branch gepflegt. `main` und die Live-Seite werden durch diese Änderung nicht verändert; es wird nichts veröffentlicht.
