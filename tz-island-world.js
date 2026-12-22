@@ -3,7 +3,9 @@
   "use strict";
 
   const SCALE = 0.60;
-  const LIMIT = 58;
+  const BASE_SWIM_RANGE = 40;
+  const SWIM_RANGE_PER_LEVEL = 28;
+  const LIMIT = 220;
   const MAX_DIVE_DEPTH = 70;
   const BOTTOM_Y = -80;
   const BEACH_OFFSET_Y = -0.4;
@@ -11,6 +13,10 @@
 
   function create(options) {
     const { THREE, scene, water, walls, floor, bar, player, chips } = options;
+    const currentSwimRange = () => {
+      const value = typeof options.swimRange === "function" ? Number(options.swimRange()) : BASE_SWIM_RANGE;
+      return Math.max(BASE_SWIM_RANGE, Math.min(LIMIT - 1, Number.isFinite(value) ? value : BASE_SWIM_RANGE));
+    };
     const api = {
       ready: false,
       root: null,
@@ -42,29 +48,47 @@
       },
       placeChip(chip) {
         if (!api.ready) return false;
-        const requestedDepth = chip.userData && Number.isFinite(chip.userData.depth)
-          ? chip.userData.depth
-          : (chip.position.y < -0.25 ? -chip.position.y : 4);
-        const depth = Math.min(MAX_DIVE_DEPTH, Math.max(1, requestedDepth));
-        for (let tries = 0; tries < 240; tries++) {
-          const x = (Math.random() - 0.5) * (LIMIT * 2 - 2);
-          const z = (Math.random() - 0.5) * (LIMIT * 2 - 2);
+        const range = currentSwimRange();
+        let minRadius = chip.userData && Number.isFinite(chip.userData.swimMin)
+          ? chip.userData.swimMin : BASE_SWIM_RANGE * 0.6;
+        let maxRadius = chip.userData && Number.isFinite(chip.userData.swimMax)
+          ? chip.userData.swimMax : range;
+        minRadius = Math.max(0, Math.min(range - 0.25, minRadius));
+        maxRadius = Math.max(minRadius + 0.25, Math.min(range, maxRadius));
+        for (let tries = 0; tries < 320; tries++) {
+          const radius = Math.sqrt(minRadius * minRadius + Math.random() * (maxRadius * maxRadius - minRadius * minRadius));
+          const angle = Math.random() * Math.PI * 2;
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
           if (!api.isWater(x, z)) continue;
           if (player && Math.hypot(x - player.x, z - player.z) < 2.5) continue;
-          chip.position.set(x, -depth, z);
+          chip.position.set(x, 0.15, z);
           chip.visible = true;
           return true;
         }
+        chip.visible = false;
         return false;
       },
       move(target, dx, dz) {
+        if (typeof options.movementEnabled === "function" && !options.movementEnabled()) {
+          target.x += dx;
+          target.z += dz;
+          return true;
+        }
         if (!api.ready) {
           target.x += dx;
           target.z += dz;
           return true;
         }
-        const nx = Math.max(-LIMIT, Math.min(LIMIT, target.x + dx));
-        const nz = Math.max(-LIMIT, Math.min(LIMIT, target.z + dz));
+        let nx = Math.max(-LIMIT, Math.min(LIMIT, target.x + dx));
+        let nz = Math.max(-LIMIT, Math.min(LIMIT, target.z + dz));
+        const range = currentSwimRange();
+        const radius = Math.hypot(nx, nz);
+        if (radius > range) {
+          const factor = range / radius;
+          nx *= factor;
+          nz *= factor;
+        }
         const landY = api.groundY(nx, nz);
         if (landY !== null) {
           if (target.y < -0.6 || Math.abs(landY - target.y) <= 1.25) {
@@ -132,7 +156,11 @@
           player.y = initialGround === null ? 0 : initialGround;
           player.vy = 0;
         }
-        if (chips) chips.forEach((chip) => api.placeChip(chip));
+        if (chips) chips.forEach((chip) => {
+          if (api.placeChip(chip) && typeof options.onChipPlaced === "function") {
+            options.onChipPlaced(chip);
+          }
+        });
         return true;
       }
     };
@@ -152,5 +180,18 @@
     return api;
   }
 
-  window.TZIslandWorld = { create, scale: SCALE, limit: LIMIT, start: START };
+  function rangeForLevel(level) {
+    const value = Math.max(0, Math.min(6, Number(level) || 0));
+    return Math.min(LIMIT - 1, BASE_SWIM_RANGE + SWIM_RANGE_PER_LEVEL * value);
+  }
+
+  window.TZIslandWorld = {
+    create,
+    scale: SCALE,
+    limit: LIMIT,
+    start: START,
+    baseSwimRange: BASE_SWIM_RANGE,
+    swimRangePerLevel: SWIM_RANGE_PER_LEVEL,
+    rangeForLevel
+  };
 })();
